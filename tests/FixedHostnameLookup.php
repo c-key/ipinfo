@@ -18,4 +18,9 @@ final class FixedHostnameLookup implements HostnameLookup
         $this->asked[] = $address->text;
         return 'host.example';
     }
+
+    public function leadsTo(string $hostname, IpAddress $address): bool
+    {
+        return $hostname === 'host.example' && $address->text === '8.8.8.8';
+    }
 }

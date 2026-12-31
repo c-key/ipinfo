@@ -10,4 +10,7 @@ interface HostnameLookup
 {
     /** @return string|null null when the address has no name */
     public function find(IpAddress $address): ?string;
+
+    /** Whether the name leads back to the address. */
+    public function leadsTo(string $hostname, IpAddress $address): bool;
 }

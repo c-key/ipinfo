@@ -21,6 +21,12 @@ final readonly class Response
         return self::of($status, 'application/json; charset=utf-8', $body, $headers);
     }
 
+    public function allowOrigin(?string $origin): self
+    {
+        $headers = $origin === null ? [] : ['Access-Control-Allow-Origin' => $origin];
+        return new self($this->status, $this->headers + $headers, $this->body);
+    }
+
     /** @param array<string, string> $headers */
     public static function of(int $status, string $type, string $body, array $headers = []): self
     {

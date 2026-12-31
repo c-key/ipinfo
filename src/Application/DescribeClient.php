@@ -37,4 +37,25 @@ final readonly class DescribeClient
         }
         return ['ip' => $connected?->text, 'ips' => $ips];
     }
+
+    /**
+     * The network operator may set any hostname. It is only credible when the name also leads back to the address.
+     * The answer leaves out where the name leads instead, because that could be an internal address of the web host.
+     *
+     * @return array{verified: bool|null, method: string} null when there is no hostname
+     */
+    public function checkHostname(string $connection, ?string $hostname): array
+    {
+        $address = IpAddress::parse($connection);
+        $verified = $address === null || $hostname === null ? null : $this->hostnames->leadsTo($hostname, $address);
+        $type = str_contains($connection, ':') ? 'AAAA' : 'A';
+        $method = match ($verified) {
+            null => 'Not checked, the address has no public hostname.',
+            true => "Forward-confirmed reverse DNS: the PTR record of $connection names $hostname, "
+                . "and an $type record of $hostname contains $connection.",
+            false => "Forward-confirmed reverse DNS failed: the PTR record of $connection names $hostname, "
+                . "but no $type record of $hostname contains $connection.",
+        };
+        return ['verified' => $verified, 'method' => $method];
+    }
 }

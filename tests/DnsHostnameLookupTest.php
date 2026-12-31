@@ -16,5 +16,6 @@ final class DnsHostnameLookupTest extends TestCase
         self::assertNotNull($address);
         // From /etc/hosts, needs no network.
         self::assertSame('localhost', new DnsHostnameLookup()->find($address));
+        self::assertFalse(new DnsHostnameLookup()->leadsTo('name.invalid', $address));
     }
 }

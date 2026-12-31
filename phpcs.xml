@@ -3,6 +3,7 @@
   <description>PSR-12 and a complexity limit. PHPStan and Psalm cover types and data flow.</description>
   <file>src</file>
   <file>public/api.php</file>
+  <file>bin</file>
   <file>tests</file>
   <arg value="ps"/>
   <rule ref="PSR12">

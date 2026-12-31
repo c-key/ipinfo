@@ -34,6 +34,10 @@ expect 'address as YAML' '^content-type: application/yaml' "$base/api/ip.yaml"
 expect 'unknown format' '^HTTP/1.1 404' "$base/api/ip.xml"
 expect 'page' '^content-type: text/html' "$base/"
 expect 'page has a policy' "^content-security-policy: default-src 'none'; script-src 'self'" "$base/"
+expect 'page may ask both subdomains' "connect-src 'self' v4.localhost:8114 v6.localhost:8114;" -H 'Host: localhost:8114' "$base/"
+expect 'page may read v4' '^access-control-allow-origin: https://ip.example.org$' \
+  -H 'Host: v4.ip.example.org' -H 'X-Forwarded-Proto: https' "$base/api/ip.json"
+expect 'v6 leads to the page' '^location: https://ip.example.org/$' -H 'Host: v6.ip.example.org' -H 'X-Forwarded-Proto: https' "$base/"
 expect 'script' '^content-type: (text|application)/javascript' "$base/page.js"
 expect 'api.php still works' '^HTTP/1.1 200' "$base/api.php"
 expect 'other names do not exist' '^HTTP/1.1 404' "$base/apix"
@@ -44,7 +48,7 @@ expect 'redirects to HTTPS' '^location: https://ip.example.org/api\?a=1' -H 'Hos
 expect 'HSTS with HTTPS' '^strict-transport-security: max-age=31536000' -H 'X-Forwarded-Proto: https' "$base/api"
 expect 'hides .user.ini' '^HTTP/1.1 404' "$base/.user.ini"
 expect 'hides data' '^HTTP/1.1 (400|404)' "$base/../data/"
-expect 'hides source' '^HTTP/1.1 (400|404)' "$base/../src/autoload.php"
+expect 'hides source' '^HTTP/1.1 (400|404)' "$base/../src/Domain/IpAddress.php"
 
 body=$(curl -s -H 'Cookie: id=secret' -H 'X-Forwarded-For: 127.0.0.1' "$base/api")
 report 'uses the ID of the Apache log' '"id":"[A-Za-z0-9@_-]{27}"' "$body"

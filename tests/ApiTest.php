@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace IpInfo\Tests;
 
+use IpInfo\Application\AddressList;
 use IpInfo\Application\DescribeClient;
+use IpInfo\Application\InspectAddress;
+use IpInfo\Application\LocationLookup;
 use IpInfo\Application\RequestLimit;
 use IpInfo\Presentation\Api;
 use IpInfo\Presentation\Request;
@@ -37,7 +40,10 @@ final class ApiTest extends TestCase
         self::assertSame(200, $response->status);
         self::assertSame(
             '{"client":{"ip":"8.8.8.8","port":"51234","ips":{"8.8.8.8":{"ip":"8.8.8.8","hostname":"host.example","count":1,"valid":true}},'
-            . '"browser":{"name":"curl","version":"8.23.0"},"os":null,"device":"other"},"connection":{"http":"HTTP\/2.0","tls":null,"cipher":null},'
+            . '"browser":{"name":"curl","version":"8.23.0"},"os":null,"device":"other",'
+            . '"location":{"country":"DE","region":"Bavaria","city":"Munich"},"provider":{"asn":64500,"name":"Example"},'
+            . '"anonymizer":{"tor":{"detected":true,"list_time":"2027-01-15T08:00:00+00:00"},'
+            . '"proxy":{"detected":false,"headers":[],"addresses":[]}}},"connection":{"http":"HTTP\/2.0","tls":null,"cipher":null},'
             . '"request":{"id":"abc","time":"2027-01-15T08:00:10+00:00"},"http":{"USER":{"AGENT":"curl\/8.23.0"},"DNT":"1"}}',
             $response->body,
         );
@@ -114,7 +120,9 @@ final class ApiTest extends TestCase
     {
         $body = $this->api()->handle(new Request(['REQUEST_METHOD' => 'GET']), 0)->body;
         self::assertMatchesRegularExpression(
-            '/^{"client":{"ip":null,"port":"","ips":{},"browser":null,"os":null,"device":"other"},"connection":{"http":"","tls":null,"cipher":null},"request":{"id":"[0-9a-f]{24}","time":"1970-01-01T00:00:00\+00:00"},"http":{}}$/D',
+            '/^{"client":{"ip":null,"port":"","ips":{},"browser":null,"os":null,"device":"other","location":null,"provider":null,'
+            . '"anonymizer":{"tor":{"detected":null,"list_time":"2027-01-15T08:00:00\+00:00"},'
+            . '"proxy":{"detected":false,"headers":\[\],"addresses":\[\]}}},"connection":{"http":"","tls":null,"cipher":null},"request":{"id":"[0-9a-f]{24}","time":"1970-01-01T00:00:00\+00:00"},"http":{}}$/D',
             $body,
         );
     }
@@ -141,6 +149,63 @@ final class ApiTest extends TestCase
         self::assertSame([], $this->hostnames->asked);
     }
 
+    public function testLooksUpNothingForPrivateAddresses(): void
+    {
+        $client = $this->client(['REMOTE_ADDR' => '10.0.0.1']);
+        self::assertNull($client['location']);
+        self::assertNull($client['provider']);
+        self::assertNull($client['anonymizer']['tor']['detected']);
+    }
+
+    public function testShowsHowAProxyNamesItself(): void
+    {
+        self::assertSame(
+            ['detected' => true, 'headers' => ['Via', 'X-Forwarded-For'], 'addresses' => ['1.1.1.1']],
+            $this->client(['HTTP_VIA' => '1.1 proxy', 'HTTP_X_FORWARDED_FOR' => '1.1.1.1, 8.8.8.8'])['anonymizer']['proxy'],
+        );
+    }
+
+    public function testChecksTheHostnameOnlyOnRequest(): void
+    {
+        self::assertArrayNotHasKey('hostname_check', $this->client([]));
+        self::assertArrayNotHasKey('hostname_check', $this->client(['QUERY_STRING' => 'verify[]=hostname']));
+
+        $query = ['QUERY_STRING' => 'a=1&verify=hostname'];
+        self::assertSame([
+            'verified' => true,
+            'method' => 'Forward-confirmed reverse DNS: the PTR record of 8.8.8.8 names host.example, '
+                . 'and an A record of host.example contains 8.8.8.8.',
+        ], $this->client($query)['hostname_check']);
+        self::assertSame([
+            'verified' => false,
+            'method' => 'Forward-confirmed reverse DNS failed: the PTR record of 2606:4700::1111 names host.example, '
+                . 'but no AAAA record of host.example contains 2606:4700::1111.',
+        ], $this->client($query + ['REMOTE_ADDR' => '2606:4700::1111'])['hostname_check']);
+        self::assertSame(
+            ['verified' => null, 'method' => 'Not checked, the address has no public hostname.'],
+            $this->client($query + ['REMOTE_ADDR' => '10.0.0.1'])['hostname_check'],
+        );
+    }
+
+    #[DataProvider('origins')]
+    public function testAllowsOnlyTheOwnPageToReadTheSubdomains(string $host, string $path, ?string $origin): void
+    {
+        $response = $this->get(['HTTP_HOST' => $host, 'HTTP_ORIGIN' => 'https://evil.example', 'REQUEST_URI' => $path]);
+        self::assertSame($origin, $response->headers['Access-Control-Allow-Origin'] ?? null);
+    }
+
+    /** @return iterable<array{string, string, string|null}> */
+    public static function origins(): iterable
+    {
+        yield ['v4.ip.example.org', '/api/ip.json', 'https://ip.example.org'];
+        yield ['v6.ip.example.org', '/api/ip.json', 'https://ip.example.org'];
+        yield ['v6.localhost:8114', '/api/ip.json', 'http://localhost:8114'];
+        yield ['v4.localhost.example.org', '/api/ip.json', 'https://localhost.example.org'];
+        yield ['ip.example.org', '/api/ip.json', null];
+        yield ['x.v4.example.org', '/api/ip.json', null];
+        yield ['v4.ip.example.org', '/api', null];
+    }
+
     public function testSendsSecurityHeaders(): void
     {
         self::assertSame([
@@ -161,17 +226,32 @@ final class ApiTest extends TestCase
 
     /**
      * @param array<string, string> $server
+     * @return array<string, mixed>
+     */
+    private function client(array $server): array
+    {
+        return json_decode($this->get($server)->body, true, flags: JSON_THROW_ON_ERROR)['client'];
+    }
+
+    /**
+     * @param array<string, string> $server
      * @return array<string, array<string, mixed>>
      */
     private function ips(array $server): array
     {
-        return json_decode($this->get($server)->body, true, flags: JSON_THROW_ON_ERROR)['client']['ips'];
+        return $this->client($server)['ips'];
     }
 
     private function api(int $wait = 0): Api
     {
         $limit = self::createStub(RequestLimit::class);
         $limit->method('secondsToWait')->willReturn($wait);
-        return new Api(new DescribeClient($this->hostnames), $limit);
+        $locations = self::createStub(LocationLookup::class);
+        $locations->method('location')->willReturn(['country' => 'DE', 'region' => 'Bavaria', 'city' => 'Munich']);
+        $locations->method('provider')->willReturn(['asn' => 64500, 'name' => 'Example']);
+        $tor = self::createStub(AddressList::class);
+        $tor->method('contains')->willReturn(true);
+        $tor->method('time')->willReturn(1_800_000_000);
+        return new Api(new DescribeClient($this->hostnames), new InspectAddress($locations, ['tor' => $tor]), $limit);
     }
 }

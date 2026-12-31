@@ -26,6 +26,7 @@ Die CI führt alles bei jedem Push aus, die Tests mit PHP 8.5 und 8.6. Dazu such
 
 - Code, Kommentare und Commits sind englisch, die Doku deutsch.
 - PHP-Dateien beginnen mit `declare(strict_types=1);`. Klassen in `src/` sind `final readonly`.
+- Tests laden nichts aus dem Internet. `DataUpdate` bekommt dafür die Downloadfunktion übergeben.
 - Nur `Request` liest `$_SERVER`. Die Uhrzeit kommt als Parameter, damit Tests nicht davon abhängen.
 - GitHub Actions sind auf Commit-SHAs festgelegt, Container-Images auf ihren Digest. Dependabot schlägt monatlich Updates vor.
 - Die Betreffzeile eines Commits ist ein englischer Imperativ.

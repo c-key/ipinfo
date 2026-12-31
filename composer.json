@@ -5,7 +5,8 @@
   "license": "MIT",
   "require": {
     "php": "^8.5",
-    "ext-filter": "*"
+    "ext-filter": "*",
+    "maxmind-db/reader": "^1.15"
   },
   "require-dev": {
     "deptrac/deptrac": "^4.0",

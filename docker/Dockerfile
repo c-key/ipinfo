@@ -13,8 +13,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip && rm
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
+FROM composer AS packages
+WORKDIR /app
+COPY composer.json composer.lock ./
+COPY src ./src
+RUN composer install --no-dev --no-plugins --no-scripts --optimize-autoloader --ignore-platform-req=php
+
 FROM base AS web
+COPY --from=packages /app/vendor ./vendor
+COPY bin ./bin
 COPY .htaccess ./
 COPY public ./public
 COPY src ./src
 RUN mkdir data && chown www-data data
+
+# Exactly the files that belong on the web host.
+FROM scratch AS release
+COPY --from=web /app/.htaccess /
+COPY --from=web /app/bin /bin
+COPY --from=web /app/public /public
+COPY --from=web /app/src /src
+COPY --from=web /app/vendor /vendor

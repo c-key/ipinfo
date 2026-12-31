@@ -5,9 +5,10 @@ deptrac:
     - { name: Application, collectors: [{ type: classLike, value: '^IpInfo\\Application\\.*' }] }
     - { name: Infrastructure, collectors: [{ type: classLike, value: '^IpInfo\\Infrastructure\\.*' }] }
     - { name: Presentation, collectors: [{ type: classLike, value: '^IpInfo\\Presentation\\.*' }] }
+    - { name: Libraries, collectors: [{ type: classLike, value: '^MaxMind\\.*' }] }
   # public/api.php wires the layers together.
   ruleset:
     Domain: []
     Application: [Domain]
-    Infrastructure: [Application, Domain]
+    Infrastructure: [Application, Domain, Libraries]
     Presentation: [Application, Domain]

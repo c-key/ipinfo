@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace IpInfo\Presentation;
 
 use IpInfo\Application\DescribeClient;
+use IpInfo\Application\InspectAddress;
 use IpInfo\Application\RequestLimit;
 use IpInfo\Domain\IpAddress;
 
 final readonly class Api
 {
-    public function __construct(private DescribeClient $client, private RequestLimit $limit)
-    {
+    public function __construct(
+        private DescribeClient $client,
+        private InspectAddress $inspect,
+        private RequestLimit $limit,
+    ) {
     }
 
     public function handle(Request $request, int $now): Response
@@ -25,7 +29,8 @@ final readonly class Api
         }
         $match = [];
         if (preg_match('~^/api/ip(?:\.(.*))?$~D', $request->path(), $match) === 1) {
-            return self::address(IpAddress::parse($request->address())?->text, $match[1] ?? 'txt');
+            return self::address(IpAddress::parse($request->address())?->text, $match[1] ?? 'txt')
+                ->allowOrigin($request->pageOrigin());
         }
         return $this->everything($request, $now);
     }
@@ -45,6 +50,14 @@ final readonly class Api
     {
         $agent = $request->userAgent();
         $client = $this->client->describe($request->address(), $request->claimedAddresses());
+        $network = $this->inspect->inspect($request->address());
+        $check = $request->wants('hostname') ? [
+            'hostname_check' => $this->client->checkHostname(
+                (string) $client['ip'],
+                $client['ips'][$client['ip'] ?? '']['hostname'] ?? null,
+            ),
+        ] : [];
+        $proxy = $request->proxyHeaders();
         return Response::json(200, [
             // The casts keep empty results a JSON object instead of a list.
             'client' => [
@@ -54,7 +67,14 @@ final readonly class Api
                 'browser' => $agent->browser(),
                 'os' => $agent->system(),
                 'device' => $agent->device(),
-            ],
+                'location' => $network['location'],
+                'provider' => $network['provider'],
+                'anonymizer' => $network['lists'] + ['proxy' => [
+                    'detected' => $proxy !== [],
+                    'headers' => $proxy,
+                    'addresses' => array_values(array_diff(array_keys($client['ips']), [$client['ip']])),
+                ]],
+            ] + $check,
             'connection' => $request->connection(),
             'request' => ['id' => $request->id(), 'time' => gmdate('c', $now)],
             'http' => (object) HeaderTree::build($request->headers()),

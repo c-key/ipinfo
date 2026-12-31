@@ -19,6 +19,9 @@ final readonly class Request
         'HTTP_FORWARDED',
     ];
 
+    /** Headers that proxies add. */
+    private const array PROXY_HEADERS = ['HTTP_VIA', 'HTTP_PROXY_CONNECTION', ...self::ADDRESS_HEADERS];
+
     /** @param array<array-key, mixed> $server */
     public function __construct(private array $server)
     {
@@ -33,6 +36,28 @@ final readonly class Request
     public function path(): string
     {
         return explode('?', $this->text('REQUEST_URI'), 2)[0];
+    }
+
+    /** Whether the query asks for an additional check, for example ?verify=hostname. */
+    public function wants(string $check): bool
+    {
+        $query = [];
+        parse_str($this->text('QUERY_STRING'), $query);
+        return ($query['verify'] ?? '') === $check;
+    }
+
+    /**
+     * The page at ip.example.org also asks v4.ip.example.org and v6.ip.example.org. Only that page may read their answers.
+     *
+     * @return string|null the origin to allow
+     */
+    public function pageOrigin(): ?string
+    {
+        $match = [];
+        if (preg_match('/^v[46]\.(.+)$/D', $this->text('HTTP_HOST'), $match) !== 1) {
+            return null;
+        }
+        return (preg_match('/^localhost(:\d+)?$/D', $match[1]) === 1 ? 'http://' : 'https://') . $match[1];
     }
 
     public function userAgent(): UserAgent
@@ -87,6 +112,16 @@ final readonly class Request
             }
         }
         return $found;
+    }
+
+    /** @return list<string> for example Via and X-Forwarded-For */
+    public function proxyHeaders(): array
+    {
+        $found = array_filter(self::PROXY_HEADERS, fn (string $name): bool => $this->text($name) !== '');
+        return array_values(array_map(
+            static fn (string $name): string => ucwords(strtolower(strtr(substr($name, 5), '_', '-')), '-'),
+            $found,
+        ));
     }
 
     /** @return array<string, string> value by name as in $_SERVER but without the prefix HTTP_ */

@@ -20,6 +20,16 @@
     <section>
       <h2>Vom Server gesehen</h2>
       <dl id="server"></dl>
+      <p id="check" hidden>
+        <button id="verify" type="button">Hostname gegenprüfen</button>
+        <span id="verified" role="status"></span>
+      </p>
+    </section>
+
+    <section>
+      <h2>Tor, VPN und Proxy</h2>
+      <p>Tor und iCloud Private Relay sind gut erkennbar. VPN-Listen haben Lücken, ein „nein“ ist deshalb kein Beweis.</p>
+      <dl id="anonymizer"></dl>
     </section>
 
     <section>
@@ -38,6 +48,10 @@
       <h2>Für Skripte</h2>
       <p><a href="/api/ip">Text</a>, <a href="/api/ip.json">JSON</a>, <a href="/api/ip.yaml">YAML</a>, <a href="/api">alle Angaben als JSON</a></p>
     </section>
+
+    <footer>
+      <p>Standort und Provider: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, der Ort ist nur ungefähr. VPN und Rechenzentrum: <a href="https://github.com/X4BNet/lists_vpn">X4BNet</a> mit Daten von <a href="https://www.iplocate.io">IPLocate.io</a> und <a href="https://github.com/Joe12387/open-source-vpn-ip-lists">open-source-vpn-ip-lists</a>. Private Relay: <a href="https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/">Apple</a>. Alle Listen liegen auf diesem Server, deine Adresse geht nicht an diese Anbieter.</p>
+    </footer>
   </main>
 </body>
 </html>

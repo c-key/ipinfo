@@ -12,13 +12,56 @@ function show(id, rows) {
   }));
 }
 
-function showServer({ client, connection, request }) {
+const countries = new Intl.DisplayNames('de', { type: 'region' });
+const isV6 = (ip) => ip.includes(':');
+
+function place(location) {
+  const country = location?.country && countries.of(location.country);
+  return [location?.city, location?.region, country].filter(Boolean).join(', ') || 'unbekannt';
+}
+
+function listed({ detected, list_time: time }, yes, no) {
+  if (detected === null) {
+    return time ? 'nicht geprüft' : 'unbekannt, die Liste fehlt';
+  }
+  return `${detected ? yes : no} (Liste vom ${new Date(time).toLocaleString('de-DE')})`;
+}
+
+function showAnonymizer({ tor, vpn, datacenter, private_relay: relay, proxy }) {
+  show('anonymizer', [
+    ['Tor', listed(tor, 'ja', 'nein')],
+    ['iCloud Private Relay', listed(relay, 'ja', 'nein')],
+    // The other lists contain most relay addresses too, because Apple rents them from large networks.
+    ['VPN', listed(vpn, relay.detected ? 'ja, wegen Private Relay' : 'ja, vermutlich', 'nein, steht auf keiner Liste')],
+    ['Rechenzentrum', listed(datacenter, relay.detected ? 'ja, wegen Private Relay' : 'ja, vielleicht ein eigener VPN-Server', 'nein')],
+    ['Proxy', proxy.detected ? `ja, er meldet sich mit ${proxy.headers.join(', ')}` : 'keiner hat sich gemeldet'],
+    ['Weitergeleitet für', proxy.addresses.join(', ')],
+  ]);
+}
+
+/** A browser uses only one IP version per connection. The subdomain for the other one exists only with that version. */
+async function otherAddress(ip) {
+  const host = location.host.replace(/^v[46]\./, '');
+  try {
+    const url = `${location.protocol}//${isV6(ip) ? 'v4' : 'v6'}.${host}/api/ip.json`;
+    const other = (await (await fetch(url, { signal: AbortSignal.timeout(5000) })).json()).ip;
+    return other && isV6(other) !== isV6(ip) ? other : null;
+  } catch {
+    return null;
+  }
+}
+
+function showServer({ client, connection, request }, other) {
   byId('ip').textContent = client.ip;
   byId('copy').hidden = !navigator.clipboard;
-  const others = Object.keys(client.ips).filter((ip) => ip !== client.ip);
+  const hostname = client.ips[client.ip]?.hostname;
+  byId('check').hidden = !hostname;
   show('server', [
-    ['Hostname', client.ips[client.ip]?.hostname ?? 'keiner'],
-    ['Weitere Adressen aus Kopfzeilen', others.join(', ')],
+    [isV6(client.ip) ? 'IPv6' : 'IPv4', client.ip],
+    [isV6(client.ip) ? 'IPv4' : 'IPv6', other],
+    ['Hostname', hostname ?? 'keiner'],
+    ['Standort', place(client.location)],
+    ['Provider', client.provider ? `${client.provider.name ?? 'unbekannt'} (AS${client.provider.asn})` : 'unbekannt'],
     ['Port', client.port],
     ['Browser', client.browser && `${client.browser.name} ${client.browser.version}`],
     ['Betriebssystem', client.os],
@@ -63,8 +106,10 @@ async function load() {
     throw new Error('Der Server meldet einen Fehler.');
   }
   const data = await response.json();
-  showServer(data);
+  showServer(data, 'wird geprüft …');
+  showAnonymizer(data.client.anonymizer);
   showHeaders(data.http);
+  showServer(data, await otherAddress(data.client.ip) ?? 'nicht vorhanden oder nicht erreichbar');
 }
 
 byId('copy').addEventListener('click', async () => {
@@ -73,6 +118,19 @@ byId('copy').addEventListener('click', async () => {
     byId('status').textContent = 'Adresse kopiert.';
   } catch {
     byId('status').textContent = 'Kopieren hat nicht geklappt.';
+  }
+});
+byId('verify').addEventListener('click', async () => {
+  byId('verified').textContent = 'wird geprüft …';
+  try {
+    const response = await fetch('/api?verify=hostname');
+    const { client } = await response.json();
+    const name = client.ips[client.ip].hostname;
+    byId('verified').textContent = client.hostname_check.verified
+      ? `Bestätigt: Der DNS-Eintrag von ${name} führt zurück zu ${client.ip}.`
+      : `Nicht bestätigt: Der DNS-Eintrag von ${name} führt nicht zu ${client.ip}. Der Name kann frei erfunden sein.`;
+  } catch {
+    byId('verified').textContent = 'Die Prüfung hat nicht geklappt.';
   }
 });
 addEventListener('resize', showLocal);
