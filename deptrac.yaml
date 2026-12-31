@@ -1,0 +1,13 @@
+deptrac:
+  paths: [./src]
+  layers:
+    - { name: Domain, collectors: [{ type: classLike, value: '^IpInfo\\Domain\\.*' }] }
+    - { name: Application, collectors: [{ type: classLike, value: '^IpInfo\\Application\\.*' }] }
+    - { name: Infrastructure, collectors: [{ type: classLike, value: '^IpInfo\\Infrastructure\\.*' }] }
+    - { name: Presentation, collectors: [{ type: classLike, value: '^IpInfo\\Presentation\\.*' }] }
+  # public/api.php wires the layers together.
+  ruleset:
+    Domain: []
+    Application: [Domain]
+    Infrastructure: [Application, Domain]
+    Presentation: [Application, Domain]

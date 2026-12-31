@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Checks what only Apache can show: .htaccess, headers and hidden files. Expects the container from docker/compose.yml.
+set -u
+base=http://127.0.0.1:8114
+failed=0
+
+# expect <name> <pattern> <curl arguments>: the pattern must match the status line or a header.
+expect() {
+  local name=$1 pattern=$2 headers
+  shift 2
+  headers=$(curl -s --path-as-is -i "$@" | tr -d '\r' | sed '/^$/q')
+  report "$name" "$pattern" "$headers"
+}
+
+report() {
+  if grep -qiE "$2" <<<"$3"; then
+    echo "ok   $1"
+  else
+    echo "FAIL $1"
+    echo "$3"
+    failed=1
+  fi
+}
+
+# An earlier run may have used up the limit of this minute.
+wait=$(curl -s -i "$base/api" | tr -d '\r' | sed -n 's/^retry-after: //Ip')
+[ -z "$wait" ] || sleep "$wait"
+
+expect 'answers with JSON' '^content-type: application/json' "$base/api"
+expect 'answers below /api' '^HTTP/1.1 200' "$base/api/abc?xyz=1"
+expect 'api.php still works' '^HTTP/1.1 200' "$base/api.php"
+expect 'other names do not exist' '^HTTP/1.1 404' "$base/apix"
+expect 'only reads' '^HTTP/1.1 405' -X POST "$base/api"
+expect 'is not cached' '^cache-control: no-store' "$base/api"
+expect 'content security policy' "^content-security-policy: default-src 'none'" "$base/api"
+expect 'redirects to HTTPS' '^location: https://ip.example.org/api\?a=1' -H 'Host: ip.example.org' "$base/api?a=1"
+expect 'HSTS with HTTPS' '^strict-transport-security: max-age=31536000' -H 'X-Forwarded-Proto: https' "$base/api"
+expect 'hides .user.ini' '^HTTP/1.1 404' "$base/.user.ini"
+expect 'hides data' '^HTTP/1.1 (400|404)' "$base/../data/"
+expect 'hides source' '^HTTP/1.1 (400|404)' "$base/../src/autoload.php"
+
+body=$(curl -s -H 'Cookie: id=secret' -H 'X-Forwarded-For: 127.0.0.1' "$base/api")
+report 'uses the ID of the Apache log' '"id":"[A-Za-z0-9@_-]{27}"' "$body"
+report 'hides cookies' '"COOKIE":"\[hidden\]"' "$body"
+report 'does not look up header addresses' '"127.0.0.1":\{"ip":"127.0.0.1","hostname":null' "$body"
+
+headers=$(curl -s -i "$base/api" | tr -d '\r' | sed '/^$/q')
+if grep -qiE '^(x-powered-by|server: .*[0-9])' <<<"$headers"; then
+  echo 'FAIL hides the PHP version'
+  failed=1
+else
+  echo 'ok   hides the PHP version'
+fi
+# Two minutes' worth of requests, because the minute may change in between.
+seq 121 | xargs -P 8 -I{} curl -s -o /dev/null "$base/api"
+expect 'limits requests' '^retry-after: [0-9]+' "$base/api"
+exit $failed
