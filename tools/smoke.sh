@@ -28,6 +28,13 @@ wait=$(curl -s -i "$base/api" | tr -d '\r' | sed -n 's/^retry-after: //Ip')
 
 expect 'answers with JSON' '^content-type: application/json' "$base/api"
 expect 'answers below /api' '^HTTP/1.1 200' "$base/api/abc?xyz=1"
+expect 'address as text' '^content-type: text/plain' "$base/api/ip"
+expect 'address as JSON' '^content-type: application/json' "$base/api/ip.json"
+expect 'address as YAML' '^content-type: application/yaml' "$base/api/ip.yaml"
+expect 'unknown format' '^HTTP/1.1 404' "$base/api/ip.xml"
+expect 'page' '^content-type: text/html' "$base/"
+expect 'page has a policy' "^content-security-policy: default-src 'none'; script-src 'self'" "$base/"
+expect 'script' '^content-type: (text|application)/javascript' "$base/page.js"
 expect 'api.php still works' '^HTTP/1.1 200' "$base/api.php"
 expect 'other names do not exist' '^HTTP/1.1 404' "$base/apix"
 expect 'only reads' '^HTTP/1.1 405' -X POST "$base/api"

@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: docker compose -f docker/compose.yml up -d --build
-      - run: curl --retry 20 --retry-delay 1 --retry-all-errors -fsS -o /dev/null http://127.0.0.1:8113/
+      - run: curl --retry 20 --retry-delay 1 --retry-all-errors -fsS -o /dev/null http://127.0.0.1:8114/api
       - run: bash tools/smoke.sh
 
   secrets:

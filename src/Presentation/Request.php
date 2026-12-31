@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IpInfo\Presentation;
 
+use IpInfo\Domain\UserAgent;
+
 /** Typed access to $_SERVER. */
 final readonly class Request
 {
@@ -25,6 +27,35 @@ final readonly class Request
     public function method(): string
     {
         return $this->text('REQUEST_METHOD');
+    }
+
+    /** The path without the query, for example /api/ip.json. */
+    public function path(): string
+    {
+        return explode('?', $this->text('REQUEST_URI'), 2)[0];
+    }
+
+    public function userAgent(): UserAgent
+    {
+        return new UserAgent(
+            $this->text('HTTP_USER_AGENT'),
+            $this->text('HTTP_SEC_CH_UA'),
+            $this->text('HTTP_SEC_CH_UA_PLATFORM'),
+        );
+    }
+
+    /**
+     * Behind a proxy this describes the connection between the proxy and Apache.
+     *
+     * @return array{http: string, tls: string|null, cipher: string|null} public/.htaccess passes on the TLS values
+     */
+    public function connection(): array
+    {
+        return [
+            'http' => $this->text('SERVER_PROTOCOL'),
+            'tls' => $this->text('TLS_PROTOCOL') ?: null,
+            'cipher' => $this->text('TLS_CIPHER') ?: null,
+        ];
     }
 
     public function address(): string

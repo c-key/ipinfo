@@ -29,6 +29,10 @@ final class HeaderTreeTest extends TestCase
             ['ACCEPT' => 'text/html, */*;q=0.8', 'ACCEPT_LANGUAGE' => 'de'],
             '{"ACCEPT":{"TYPE":["text\/html","*\/*;q=0.8"],"LANGUAGE":["de"]}}',
         ];
+        yield 'accept is sorted by weight' => [
+            ['ACCEPT_LANGUAGE' => 'fr;q=0.5, en; q=0.8, *;q=0, de, de-AT'],
+            '{"ACCEPT":{"LANGUAGE":["de","de-AT","en; q=0.8","fr;q=0.5","*;q=0"]}}',
+        ];
         yield 'word is also a group' => [
             ['UPGRADE_INSECURE_REQUESTS' => '1', 'UPGRADE' => 'h2c'],
             '{"UPGRADE":{"0":"h2c","INSECURE_REQUESTS":"1"}}',

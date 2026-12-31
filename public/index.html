@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Deine IP-Adresse</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="page.css">
+  <script src="page.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <h1>Deine IP-Adresse</h1>
+    <p class="address"><output id="ip">wird geladen …</output> <button id="copy" type="button" hidden>Kopieren</button></p>
+    <p id="status" role="status"></p>
+    <noscript><p>Diese Seite braucht JavaScript. Ohne JavaScript zeigt <a href="/api/ip">/api/ip</a> nur die Adresse.</p></noscript>
+
+    <section>
+      <h2>Vom Server gesehen</h2>
+      <dl id="server"></dl>
+    </section>
+
+    <section>
+      <h2>Nur in deinem Browser</h2>
+      <p>Diese Werte liest die Seite lokal aus und überträgt sie nicht.</p>
+      <dl id="local"></dl>
+    </section>
+
+    <section>
+      <h2>Gesendete Kopfzeilen</h2>
+      <p>So hat der Browser die Daten für diese Seite angefordert.</p>
+      <dl id="headers"></dl>
+    </section>
+
+    <section>
+      <h2>Für Skripte</h2>
+      <p><a href="/api/ip">Text</a>, <a href="/api/ip.json">JSON</a>, <a href="/api/ip.yaml">YAML</a>, <a href="/api">alle Angaben als JSON</a></p>
+    </section>
+  </main>
+</body>
+</html>

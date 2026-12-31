@@ -1,6 +1,6 @@
 {
   "name": "c-key/ipinfo",
-  "description": "Tells a client its IP address and the HTTP headers it sends as JSON",
+  "description": "Tells a client its IP address and what else its request reveals",
   "type": "project",
   "license": "MIT",
   "require": {

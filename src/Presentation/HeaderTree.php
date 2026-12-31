@@ -26,7 +26,7 @@ final readonly class HeaderTree
             if (!isset($words[1])) {
                 $single[$first] = $value;
             } else {
-                $groups[$first][$words[1]] = $first === 'ACCEPT' ? array_map(trim(...), explode(',', $value)) : $value;
+                $groups[$first][$words[1]] = $first === 'ACCEPT' ? self::byWeight($value) : $value;
             }
         }
         // "Upgrade" and "Upgrade-Insecure-Requests" share a group. The one without a second word gets the key 0.
@@ -34,5 +34,17 @@ final readonly class HeaderTree
             $groups[$name] = [$value] + $groups[$name];
         }
         return array_map(static fn (array $group): object => (object) $group, $groups) + $single;
+    }
+
+    /** @return list<string> the most wanted entry first, entries of equal weight keep their order */
+    private static function byWeight(string $value): array
+    {
+        $entries = array_map(trim(...), explode(',', $value));
+        $weight = static function (string $entry): float {
+            $match = [];
+            return preg_match('/;\s*q=([\d.]+)/i', $entry, $match) === 1 ? (float) $match[1] : 1.0;
+        };
+        usort($entries, static fn (string $a, string $b): int => $weight($b) <=> $weight($a));
+        return $entries;
     }
 }

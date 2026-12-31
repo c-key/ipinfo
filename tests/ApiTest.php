@@ -9,6 +9,7 @@ use IpInfo\Application\RequestLimit;
 use IpInfo\Presentation\Api;
 use IpInfo\Presentation\Request;
 use IpInfo\Presentation\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ApiTest extends TestCase
@@ -19,6 +20,8 @@ final class ApiTest extends TestCase
         'REMOTE_PORT' => '51234',
         'UNIQUE_ID' => 'abc',
         'HTTP_HOST' => 'ip.example.org',
+        'SERVER_PROTOCOL' => 'HTTP/2.0',
+        'REQUEST_URI' => '/api',
     ];
 
     private FixedHostnameLookup $hostnames;
@@ -30,13 +33,54 @@ final class ApiTest extends TestCase
 
     public function testDescribesTheRequest(): void
     {
-        $response = $this->get(['HTTP_USER_AGENT' => 'curl', 'HTTP_DNT' => '1']);
+        $response = $this->get(['HTTP_USER_AGENT' => 'curl/8.23.0', 'HTTP_DNT' => '1']);
         self::assertSame(200, $response->status);
         self::assertSame(
-            '{"client":{"ip":"8.8.8.8","port":"51234","ips":{"8.8.8.8":{"ip":"8.8.8.8","hostname":"host.example","count":1,"valid":true}}},'
-            . '"request":{"id":"abc","time":"2027-01-15T08:00:10+00:00"},"http":{"USER":{"AGENT":"curl"},"DNT":"1"}}',
+            '{"client":{"ip":"8.8.8.8","port":"51234","ips":{"8.8.8.8":{"ip":"8.8.8.8","hostname":"host.example","count":1,"valid":true}},'
+            . '"browser":{"name":"curl","version":"8.23.0"},"os":null,"device":"other"},"connection":{"http":"HTTP\/2.0","tls":null,"cipher":null},'
+            . '"request":{"id":"abc","time":"2027-01-15T08:00:10+00:00"},"http":{"USER":{"AGENT":"curl\/8.23.0"},"DNT":"1"}}',
             $response->body,
         );
+    }
+
+    #[DataProvider('formats')]
+    public function testReturnsOnlyTheAddress(string $path, string $type, string $body): void
+    {
+        $response = $this->get(['REQUEST_URI' => $path, 'REMOTE_ADDR' => '2001:4860:4860:0::8888']);
+        self::assertSame(200, $response->status);
+        self::assertSame($type, $response->headers['Content-Type']);
+        self::assertSame('no-store', $response->headers['Cache-Control']);
+        self::assertSame($body, $response->body);
+        self::assertSame([], $this->hostnames->asked);
+    }
+
+    /** @return iterable<array{string, string, string}> */
+    public static function formats(): iterable
+    {
+        yield ['/api/ip', 'text/plain; charset=utf-8', "2001:4860:4860::8888\n"];
+        yield ['/api/ip.txt?a=1', 'text/plain; charset=utf-8', "2001:4860:4860::8888\n"];
+        yield ['/api/ip.json', 'application/json; charset=utf-8', '{"ip":"2001:4860:4860::8888"}'];
+        yield ['/api/ip.yaml', 'application/yaml', "ip: \"2001:4860:4860::8888\"\n"];
+    }
+
+    public function testKnowsNoOtherFormat(): void
+    {
+        self::assertSame(404, $this->get(['REQUEST_URI' => '/api/ip.xml'])->status);
+        self::assertStringStartsWith('{"client":', $this->get(['REQUEST_URI' => '/api/ipx'])->body);
+        self::assertStringStartsWith('{"client":', $this->get(['REQUEST_URI' => '/x/api/ip'])->body);
+    }
+
+    public function testShowsTlsAndClientHints(): void
+    {
+        $data = json_decode($this->get([
+            'TLS_PROTOCOL' => 'TLSv1.3',
+            'TLS_CIPHER' => 'TLS_AES_256_GCM_SHA384',
+            'HTTP_SEC_CH_UA' => '"Brave";v="143"',
+            'HTTP_SEC_CH_UA_PLATFORM' => '"Linux"',
+        ])->body, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['http' => 'HTTP/2.0', 'tls' => 'TLSv1.3', 'cipher' => 'TLS_AES_256_GCM_SHA384'], $data['connection']);
+        self::assertSame(['name' => 'Brave', 'version' => '143'], $data['client']['browser']);
+        self::assertSame('Linux', $data['client']['os']);
     }
 
     public function testListsClaimedAddressesWithoutLookingThemUp(): void
@@ -70,7 +114,7 @@ final class ApiTest extends TestCase
     {
         $body = $this->api()->handle(new Request(['REQUEST_METHOD' => 'GET']), 0)->body;
         self::assertMatchesRegularExpression(
-            '/^{"client":{"ip":null,"port":"","ips":{}},"request":{"id":"[0-9a-f]{24}","time":"1970-01-01T00:00:00\+00:00"},"http":{}}$/D',
+            '/^{"client":{"ip":null,"port":"","ips":{},"browser":null,"os":null,"device":"other"},"connection":{"http":"","tls":null,"cipher":null},"request":{"id":"[0-9a-f]{24}","time":"1970-01-01T00:00:00\+00:00"},"http":{}}$/D',
             $body,
         );
     }

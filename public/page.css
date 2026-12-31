@@ -1,0 +1,87 @@
+:root {
+  --text: light-dark(#1b1f24, #e6e8eb);
+  --quiet: light-dark(#57606a, #a0a8b1);
+  --line: light-dark(#d5dae0, #363c44);
+  --page: light-dark(#fff, #15181c);
+  --link: light-dark(#1d5fa8, #7db4f0);
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+section > p {
+  margin: 0 0 0.5rem;
+}
+
+a {
+  color: var(--link);
+}
+
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+
+#ip {
+  font-size: clamp(1.4rem, 6vw, 2.5rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#status:empty {
+  display: none;
+}
+
+button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  margin: 0;
+}
+
+dt,
+dd {
+  margin: 0;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+dt {
+  padding-right: 1rem;
+  color: var(--quiet);
+}

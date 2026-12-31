@@ -18,7 +18,7 @@ Darin einmal `composer install --no-plugins --no-scripts`, danach:
 | `composer quality:layers` | Schichten nach `deptrac.yaml` |
 | `composer quality:taint` | ungeprüfte Eingaben mit Psalm |
 | `composer quality:mutation` | Aussagekraft der Tests, mindestens 85 % |
-| `bash tools/smoke.sh` | `.htaccess`, Kopfzeilen und `mod_unique_id`, braucht den laufenden Container aus dem [README](../README.md#lokal-starten) |
+| `bash tools/smoke.sh` | `.htaccess`, Kopfzeilen, HTML-Seite und `mod_unique_id`, braucht den laufenden Container aus dem [README](../README.md#lokal-starten) |
 
 Die CI führt alles bei jedem Push aus, die Tests mit PHP 8.5 und 8.6. Dazu sucht gitleaks nach Schlüsseln in der Git-Historie. Alles blockiert.
 
