@@ -31,20 +31,46 @@ function showMap(location) {
   }
 }
 
+/** "+05:30" becomes 330. */
+function toMinutes(offset) {
+  const [hours, minutes] = offset.slice(1).split(':').map(Number);
+  return (offset.startsWith('-') ? -1 : 1) * (hours * 60 + minutes);
+}
+
+/** Both values are minutes relative to this device, the smaller one first. */
+function difference(from, to) {
+  const hours = (minutes) => (Math.abs(minutes) / 60).toLocaleString('de-DE');
+  const unit = (minutes) => (Math.abs(minutes) === 60 ? 'Stunde' : 'Stunden');
+  if (from < 0 && to > 0) {
+    return `zwischen ${hours(from)} ${unit(from)} früher und ${hours(to)} ${unit(to)} später`;
+  }
+  const [near, far] = from < 0 ? [to, from] : [from, to];
+  const range = near === far ? hours(near) : `${hours(near)} bis ${hours(far)}`;
+  return `${range} ${unit(far)} ${from < 0 ? 'früher' : 'später'}`;
+}
+
 /** Compares offsets instead of names, because many zones share the same time. */
 function timeZone(location) {
   if (!location?.utc_offsets.length) {
-    return null;
+    return [];
   }
-  const minutes = -new Date().getTimezoneOffset();
+  const now = new Date();
+  const own = -now.getTimezoneOffset();
+  const offsets = location.utc_offsets.map(toMinutes);
+  if (offsets.includes(own)) {
+    return [['Zeitzone', 'passt zum Land der Adresse']];
+  }
+  const join = (values) => (values.length > 2 ? `${values[0]} bis ${values.at(-1)}` : values.join(' und '));
+  const clock = (offset) => new Date(now.getTime() + offset * 60000)
+    .toLocaleString('de-DE', { timeZone: 'UTC', weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const pad = (number) => String(Math.trunc(Math.abs(number))).padStart(2, '0');
-  const own = `${minutes < 0 ? '-' : '+'}${pad(minutes / 60)}:${pad(minutes % 60)}`;
-  const offsets = location.utc_offsets.map((offset) => `UTC${offset}`);
-  const theirs = offsets.length > 2 ? `${offsets[0]} bis ${offsets.at(-1)}` : offsets.join(' und ');
-  return location.utc_offsets.includes(own)
-    ? 'passt zum Land der Adresse'
-    : `passt nicht: dein Gerät hat UTC${own}, ${countries.of(location.country)} hat ${theirs}. `
-      + 'Das deutet auf VPN, Proxy oder eine Reise hin.';
+  return [
+    ['Zeitzone', `passt nicht: dein Gerät hat UTC${own < 0 ? '-' : '+'}${pad(own / 60)}:${pad(own % 60)}, `
+      + `im Land der Adresse gilt ${join(location.utc_offsets.map((offset) => `UTC${offset}`))}. `
+      + 'Das deutet auf VPN, Proxy oder eine Reise hin.'],
+    ['Zeitunterschied', `dort ist es ${difference(offsets[0] - own, offsets.at(-1) - own)}`],
+    ['Ortszeit dort', join(offsets.map(clock))],
+  ];
 }
 
 function listed({ detected, list_time: time }, yes, no) {
@@ -64,7 +90,7 @@ function showAnonymizer(location, { tor, vpn, datacenter, private_relay: relay, 
     ['Öffentlicher Proxy', openProxy && listed(openProxy, 'ja', 'nein, steht nicht auf der Liste')],
     ['Proxy', proxy.detected ? `ja, er meldet sich mit ${proxy.headers.join(', ')}` : 'keiner hat sich gemeldet'],
     ['Weitergeleitet für', proxy.addresses.join(', ')],
-    ['Zeitzone', timeZone(location)],
+    ...timeZone(location),
   ]);
   byId('ip2proxy').hidden = !openProxy;
 }
