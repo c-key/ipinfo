@@ -20,6 +20,33 @@ function place(location) {
   return [location?.city, location?.region, country].filter(Boolean).join(', ') || 'unbekannt';
 }
 
+/** The circle is large on purpose, because the place is only approximate. */
+function showMap(location) {
+  const { latitude, longitude } = location ?? {};
+  const known = typeof latitude === 'number' && typeof longitude === 'number';
+  byId('map').hidden = !known;
+  if (known) {
+    byId('place').setAttribute('transform', `translate(${longitude} ${-latitude})`);
+    byId('world').setAttribute('aria-label', `Weltkarte, markiert ist ungefähr ${place(location)}`);
+  }
+}
+
+/** Compares offsets instead of names, because many zones share the same time. */
+function timeZone(location) {
+  if (!location?.utc_offsets.length) {
+    return null;
+  }
+  const minutes = -new Date().getTimezoneOffset();
+  const pad = (number) => String(Math.trunc(Math.abs(number))).padStart(2, '0');
+  const own = `${minutes < 0 ? '-' : '+'}${pad(minutes / 60)}:${pad(minutes % 60)}`;
+  const offsets = location.utc_offsets.map((offset) => `UTC${offset}`);
+  const theirs = offsets.length > 2 ? `${offsets[0]} bis ${offsets.at(-1)}` : offsets.join(' und ');
+  return location.utc_offsets.includes(own)
+    ? 'passt zum Land der Adresse'
+    : `passt nicht: dein Gerät hat UTC${own}, ${countries.of(location.country)} hat ${theirs}. `
+      + 'Das deutet auf VPN, Proxy oder eine Reise hin.';
+}
+
 function listed({ detected, list_time: time }, yes, no) {
   if (detected === null) {
     return time ? 'nicht geprüft' : 'unbekannt, die Liste fehlt';
@@ -27,7 +54,7 @@ function listed({ detected, list_time: time }, yes, no) {
   return `${detected ? yes : no} (Liste vom ${new Date(time).toLocaleString('de-DE')})`;
 }
 
-function showAnonymizer({ tor, vpn, datacenter, private_relay: relay, public_proxy: openProxy, proxy }) {
+function showAnonymizer(location, { tor, vpn, datacenter, private_relay: relay, public_proxy: openProxy, proxy }) {
   show('anonymizer', [
     ['Tor', listed(tor, 'ja', 'nein')],
     ['iCloud Private Relay', listed(relay, 'ja', 'nein')],
@@ -37,6 +64,7 @@ function showAnonymizer({ tor, vpn, datacenter, private_relay: relay, public_pro
     ['Öffentlicher Proxy', openProxy && listed(openProxy, 'ja', 'nein, steht nicht auf der Liste')],
     ['Proxy', proxy.detected ? `ja, er meldet sich mit ${proxy.headers.join(', ')}` : 'keiner hat sich gemeldet'],
     ['Weitergeleitet für', proxy.addresses.join(', ')],
+    ['Zeitzone', timeZone(location)],
   ]);
   byId('ip2proxy').hidden = !openProxy;
 }
@@ -109,7 +137,8 @@ async function load() {
   }
   const data = await response.json();
   showServer(data, 'wird geprüft …');
-  showAnonymizer(data.client.anonymizer);
+  showMap(data.client.location);
+  showAnonymizer(data.client.location, data.client.anonymizer);
   showHeaders(data.http);
   showServer(data, await otherAddress(data.client.ip) ?? 'nicht vorhanden oder nicht erreichbar');
 }

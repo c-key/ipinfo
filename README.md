@@ -24,7 +24,7 @@ Zeigt einem Client, mit welcher IP-Adresse, welchem Browser und welchen HTTP-Kop
     "browser": { "name": "Firefox", "version": "146.0" },
     "os": "Windows",
     "device": "computer",
-    "location": { "country": "DE", "region": "Bavaria", "city": "Munich" },
+    "location": { "country": "DE", "region": "Bavaria", "city": "Munich", "latitude": 48.1374, "longitude": 11.5755, "utc_offsets": ["+01:00"] },
     "provider": { "asn": 64500, "name": "Example Net" },
     "anonymizer": {
       "tor": { "detected": false, "list_time": "2026-12-31T16:17:04+00:00" },
@@ -61,7 +61,8 @@ Die Werte im Beispiel sind erfunden.
 | `…valid` | `true` bei einer öffentlichen Adresse |
 | `client.browser`, `client.os` | Name und Version aus den Client Hints `Sec-CH-UA`, sonst aus `User-Agent`. Unbekanntes ist `null`. |
 | `client.device` | `phone`, `tablet`, `computer`, `bot` oder `other`. Ein iPad gibt sich meist als Mac aus und erscheint dann als `computer`. |
-| `client.location` | Land als ISO-Kürzel, Region und Ort nach DB-IP. Der Ort ist ungefähr und kann falsch sein. |
+| `client.location` | Land als ISO-Kürzel, Region, Ort und Koordinaten nach DB-IP. Der Ort ist ungefähr und kann falsch sein. |
+| `…utc_offsets` | alle Zeitabstände zu UTC, die in diesem Land gerade gelten. Hat das Gerät einen anderen, deutet das auf VPN, Proxy oder eine Reise hin. |
 | `client.provider` | Nummer (ASN) und Name des Netzbetreibers |
 | `client.anonymizer.tor` | ob die Adresse ein Tor-Ausgang ist |
 | `client.anonymizer.vpn` | ob die Adresse auf einer VPN-Liste steht. Die Listen haben Lücken, `false` ist kein Beweis. |
@@ -101,7 +102,7 @@ Der zweite Befehl lädt Standortdaten und Listen, zusammen etwa 80 MB. Ohne ihn 
 | iCloud Private Relay | [Adressliste von Apple](https://mask-api.icloud.com/egress-ip-ranges.csv) | keine Angabe gefunden |
 | öffentliche Proxys, nur mit eigenem Konto | [IP2Proxy LITE](https://lite.ip2location.com/ip2proxy-lite) PX10 | CC BY-SA 4.0 |
 
-Die Daten liegen nicht in diesem Repository. DB-IP verlangt einen Link auf jeder Seite, die Standort oder Provider anzeigt. IP2Proxy verlangt einen festen Satz mit Link. Die HTML-Seite enthält beides.
+Die Daten liegen nicht in diesem Repository. Nur die Umrisse der Weltkarte in `public/world.svg` sind enthalten, sie stammen von [Natural Earth](https://www.naturalearthdata.com) und sind gemeinfrei. DB-IP verlangt einen Link auf jeder Seite, die Standort oder Provider anzeigt. IP2Proxy verlangt einen festen Satz mit Link. Die HTML-Seite enthält beides.
 
 ## Dokumentation
 

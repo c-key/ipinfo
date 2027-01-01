@@ -39,6 +39,7 @@ expect 'page may read v4' '^access-control-allow-origin: https://ip.example.org$
   -H 'Host: v4.ip.example.org' -H 'X-Forwarded-Proto: https' "$base/api/ip.json"
 expect 'v6 leads to the page' '^location: https://ip.example.org/$' -H 'Host: v6.ip.example.org' -H 'X-Forwarded-Proto: https' "$base/"
 expect 'script' '^content-type: (text|application)/javascript' "$base/page.js"
+expect 'map' '^content-type: image/svg' "$base/world.svg"
 expect 'api.php still works' '^HTTP/1.1 200' "$base/api.php"
 expect 'other names do not exist' '^HTTP/1.1 404' "$base/apix"
 expect 'only reads' '^HTTP/1.1 405' -X POST "$base/api"

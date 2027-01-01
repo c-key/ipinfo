@@ -32,6 +32,8 @@ flowchart LR
 | Benachbarte Netze zusammengefasst | Die Liste von Apple schrumpft von 285.228 auf 6.879 Einträge. |
 | Private Relay als eigenes Feld | Von 5.705 geprüften Netzen standen 83 % auch auf der Rechenzentrumsliste und 15 % auf der VPN-Liste. Ohne das Feld sähe ein iPhone wie ein VPN-Server aus. |
 | IP2Proxy LITE nur mit eigenem Token | Der Anbieter verlangt ein Konto. Ohne Token fehlt das Feld `public_proxy`, der Rest läuft unverändert. |
+| Zeitzone nach Land statt nach Ort | PHP kennt die Zeitzonen jedes Landes. In einer Stichprobe vom 1.1.2027 enthielten sie in allen 58.420 Fällen auch die Zeitzone aus IP2Location LITE DB11. Eine zweite Standortdatenbank ist dafür nicht nötig. In großen Ländern wie den USA fällt ein VPN im selben Land nicht auf. |
+| Weltkarte als eigene Datei | Ein Kartendienst würde die Adresse jedes Besuchers erfahren. Die Umrisse sind grob, weil der Ort nur ungefähr stimmt. |
 | Alte Listen geben `null` statt `false` | Fällt der Cronjob aus, soll niemand ein „nein“ aus alten Daten bekommen. Tor gilt einen Tag, öffentliche Proxys gelten drei und die anderen 14 Tage. |
 | Aufbau der Antwort wie in der alten Fassung, neue Felder kommen dazu | Vorhandene Aufrufer funktionieren weiter. |
 | Browser und Gerät mit wenigen Mustern statt einer Bibliothek | Die Muster kennen die verbreiteten Browser. Eine Bibliothek bringt große Listen mit, die jemand aktualisieren muss. |
@@ -58,9 +60,13 @@ flowchart LR
 IP-Adressen sind personenbezogene Daten. Die Anwendung setzt keine Cookies, speichert keine Adresse im Klartext und schickt nichts an einen Dienst für Standortdaten.
 
 - `Cache-Control: no-store` verbietet Browsern und Proxys, die Antwort zu speichern.
-- Bildschirm, Fenster, Zeitzone und Sprachen zeigt die HTML-Seite nur an. Sie überträgt sie nicht.
+- Bildschirm, Fenster, Zeitzone und Sprachen zeigt die HTML-Seite nur an. Auch die Zeitzone vergleicht sie im Browser. Sie überträgt sie nicht.
 - Standort, Provider, Tor, VPN und Private Relay schlägt der Server in eigenen Dateien nach. Der Cronjob lädt sie, dabei sehen die Quellen nur die Adresse des Servers.
 - Um beide Adressen zu zeigen, fragt die HTML-Seite zusätzlich `v4.<domain>` oder `v6.<domain>` ab. Damit steht auch die zweite Adresse im Zugriffsprotokoll.
 - Beim Reverse-DNS geht die Adresse an den DNS-Server des Hosters und von dort an den Betreiber des Netzes, zu dem sie gehört.
 - Für die Anfragegrenze legt die Anwendung je Minute und Aufrufer eine Datei unter `data/limits/` an. Der Name ist ein Hash der IP-Adresse mit einem Zufallsschlüssel, die Dateigröße ist die Zahl der Anfragen. Solange der Schlüssel existiert, ist der Hash ein pseudonymes personenbezogenes Datum. Beides löscht die erste Anfrage ab der übernächsten Minute. Ohne weitere Anfragen bleibt es liegen.
 - Das Zugriffsprotokoll des Webservers führt der Hoster. Speicherdauer und Kürzung der IP-Adressen stellst du dort ein.
+
+## Ideen für später
+
+- Das Land der Adresse auf der Weltkarte einfärben. Dafür eignet sich `ne_50m_admin_0_countries` von Natural Earth, als SVG etwa 569 KB groß, komprimiert 70 KB. Die gröbere Fassung `ne_110m_admin_0_countries` hat nur 89 KB, kennt aber nur 175 statt 229 Länder und Gebiete. Dort fehlen zum Beispiel Singapur, Malta und Liechtenstein.

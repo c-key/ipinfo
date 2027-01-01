@@ -50,7 +50,7 @@ final readonly class Api
     {
         $agent = $request->userAgent();
         $client = $this->client->describe($request->address(), $request->claimedAddresses());
-        $network = $this->inspect->inspect($request->address());
+        $network = $this->inspect->inspect($request->address(), $now);
         $check = $request->wants('hostname') ? [
             'hostname_check' => $this->client->checkHostname(
                 (string) $client['ip'],

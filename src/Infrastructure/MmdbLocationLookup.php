@@ -22,6 +22,8 @@ final readonly class MmdbLocationLookup implements LocationLookup
             'country' => self::text($record, 'country', 'iso_code'),
             'region' => self::text($record, 'subdivisions', 0, 'names', 'en'),
             'city' => self::text($record, 'city', 'names', 'en'),
+            'latitude' => self::number($record, 'location', 'latitude'),
+            'longitude' => self::number($record, 'location', 'longitude'),
         ];
     }
 
@@ -48,10 +50,27 @@ final readonly class MmdbLocationLookup implements LocationLookup
     /** @param array<array-key, mixed> $record */
     private static function text(array $record, string|int ...$path): ?string
     {
+        $value = self::value($record, $path);
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /** @param array<array-key, mixed> $record */
+    private static function number(array $record, string ...$path): ?float
+    {
+        $value = self::value($record, $path);
+        return is_float($value) ? $value : null;
+    }
+
+    /**
+     * @param array<array-key, mixed> $record
+     * @param array<string|int> $path
+     */
+    private static function value(array $record, array $path): mixed
+    {
         $value = $record;
         foreach ($path as $key) {
             $value = is_array($value) ? $value[$key] ?? null : null;
         }
-        return is_string($value) && $value !== '' ? $value : null;
+        return $value;
     }
 }

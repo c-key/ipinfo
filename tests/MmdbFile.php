@@ -30,6 +30,9 @@ final readonly class MmdbFile
         if (is_bool($value)) {
             return pack('C2', (int) $value, 14 - 7);
         }
+        if (is_float($value)) {
+            return chr(3 << 5 | 8) . pack('E', $value);
+        }
         if (is_int($value)) {
             return chr(6 << 5 | 4) . pack('N', $value);
         }

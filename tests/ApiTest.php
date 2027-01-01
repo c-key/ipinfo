@@ -41,7 +41,7 @@ final class ApiTest extends TestCase
         self::assertSame(
             '{"client":{"ip":"8.8.8.8","port":"51234","ips":{"8.8.8.8":{"ip":"8.8.8.8","hostname":"host.example","count":1,"valid":true}},'
             . '"browser":{"name":"curl","version":"8.23.0"},"os":null,"device":"other",'
-            . '"location":{"country":"DE","region":"Bavaria","city":"Munich"},"provider":{"asn":64500,"name":"Example"},'
+            . '"location":{"country":"DE","region":"Bavaria","city":"Munich","latitude":48.1374,"longitude":11.5755,"utc_offsets":["+01:00"]},"provider":{"asn":64500,"name":"Example"},'
             . '"anonymizer":{"tor":{"detected":true,"list_time":"2027-01-15T08:00:00+00:00"},'
             . '"proxy":{"detected":false,"headers":[],"addresses":[]}}},"connection":{"http":"HTTP\/2.0","tls":null,"cipher":null},'
             . '"request":{"id":"abc","time":"2027-01-15T08:00:10+00:00"},"http":{"USER":{"AGENT":"curl\/8.23.0"},"DNT":"1"}}',
@@ -157,6 +157,27 @@ final class ApiTest extends TestCase
         self::assertNull($client['anonymizer']['tor']['detected']);
     }
 
+    /** @param list<string> $expected */
+    #[DataProvider('offsets')]
+    public function testKnowsTheTimeZonesOfTheCountry(?string $country, string $date, array $expected): void
+    {
+        $response = $this->api(country: $country)->handle(new Request(self::SERVER), (int) strtotime($date));
+        $data = json_decode($response->body, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($expected, $data['client']['location']['utc_offsets']);
+    }
+
+    /** @return iterable<array{string|null, string, list<string>}> */
+    public static function offsets(): iterable
+    {
+        yield ['DE', '2027-01-15 UTC', ['+01:00']];
+        yield ['DE', '2027-07-15 UTC', ['+02:00']];
+        yield ['PT', '2027-01-15 UTC', ['-01:00', '+00:00']];
+        yield ['AU', '2027-07-15 UTC', ['+08:00', '+08:45', '+09:30', '+10:00', '+10:30']];
+        yield ['ZZ', '2027-01-15 UTC', []];
+        yield ['DEU', '2027-01-15 UTC', []];
+        yield [null, '2027-01-15 UTC', []];
+    }
+
     public function testShowsHowAProxyNamesItself(): void
     {
         self::assertSame(
@@ -242,12 +263,18 @@ final class ApiTest extends TestCase
         return $this->client($server)['ips'];
     }
 
-    private function api(int $wait = 0): Api
+    private function api(int $wait = 0, ?string $country = 'DE'): Api
     {
         $limit = self::createStub(RequestLimit::class);
         $limit->method('secondsToWait')->willReturn($wait);
         $locations = self::createStub(LocationLookup::class);
-        $locations->method('location')->willReturn(['country' => 'DE', 'region' => 'Bavaria', 'city' => 'Munich']);
+        $locations->method('location')->willReturn([
+            'country' => $country,
+            'region' => 'Bavaria',
+            'city' => 'Munich',
+            'latitude' => 48.1374,
+            'longitude' => 11.5755,
+        ]);
         $locations->method('provider')->willReturn(['asn' => 64500, 'name' => 'Example']);
         $tor = self::createStub(AddressList::class);
         $tor->method('contains')->willReturn(true);

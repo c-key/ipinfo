@@ -95,3 +95,26 @@ dt {
   padding-right: 1rem;
   color: var(--quiet);
 }
+
+figure {
+  margin: 1rem 0 0;
+}
+
+figcaption {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+#world {
+  display: block;
+  width: 100%;
+  fill: var(--line);
+}
+
+#place {
+  fill: var(--link);
+}
+
+#place circle:first-child {
+  opacity: 0.35;
+}

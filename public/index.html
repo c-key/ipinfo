@@ -24,6 +24,13 @@
         <button id="verify" type="button">Hostname gegenprüfen</button>
         <span id="verified" role="status"></span>
       </p>
+      <figure id="map" hidden>
+        <svg id="world" viewBox="-180 -84 360 144" role="img">
+          <use href="world.svg#land"/>
+          <g id="place"><circle r="9"/><circle r="2.5"/></g>
+        </svg>
+        <figcaption>Ungefährer Standort der Adresse, nicht deines Geräts</figcaption>
+      </figure>
     </section>
 
     <section>
@@ -34,7 +41,7 @@
 
     <section>
       <h2>Nur in deinem Browser</h2>
-      <p>Diese Werte liest die Seite lokal aus und überträgt sie nicht.</p>
+      <p>Diese Werte liest die Seite lokal aus und überträgt sie nicht. Auch der Vergleich der Zeitzone passiert nur hier.</p>
       <dl id="local"></dl>
     </section>
 
@@ -50,7 +57,7 @@
     </section>
 
     <footer>
-      <p>Standort und Provider: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, der Ort ist nur ungefähr. VPN und Rechenzentrum: <a href="https://github.com/X4BNet/lists_vpn">X4BNet</a> mit Daten von <a href="https://www.iplocate.io">IPLocate.io</a> und <a href="https://github.com/Joe12387/open-source-vpn-ip-lists">open-source-vpn-ip-lists</a>. Private Relay: <a href="https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/">Apple</a>. Alle Listen liegen auf diesem Server, deine Adresse geht nicht an diese Anbieter.</p>
+      <p>Standort und Provider: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, der Ort ist nur ungefähr. VPN und Rechenzentrum: <a href="https://github.com/X4BNet/lists_vpn">X4BNet</a> mit Daten von <a href="https://www.iplocate.io">IPLocate.io</a> und <a href="https://github.com/Joe12387/open-source-vpn-ip-lists">open-source-vpn-ip-lists</a>. Private Relay: <a href="https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/">Apple</a>. Karte: <a href="https://www.naturalearthdata.com">Natural Earth</a>. Alle Listen liegen auf diesem Server, deine Adresse geht nicht an diese Anbieter.</p>
       <p id="ip2proxy" lang="en" hidden>IP-Info uses the IP2Proxy LITE database for <a href="https://www.ip2location.com">proxy and VPN detection</a>.</p>
     </footer>
   </main>
