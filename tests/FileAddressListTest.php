@@ -87,4 +87,13 @@ final class FileAddressListTest extends TestCase
     {
         return IpAddress::parse($text) ?? self::fail("$text is not an address.");
     }
+
+    public function testGivesNoAnswerForIpv6WhenTheSourceHasOnlyIpv4(): void
+    {
+        file_put_contents('list', implode(FileAddressList::records(self::TEXT)));
+        $list = new FileAddressList('list', 0, onlyIpv4: true);
+        self::assertTrue($list->contains(self::address('192.0.2.7')));
+        self::assertFalse($list->contains(self::address('192.0.2.8')));
+        self::assertNull($list->contains(self::address('2001:db8:1::5')));
+    }
 }

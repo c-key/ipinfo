@@ -17,6 +17,11 @@ RewriteCond %{HTTP_HOST} ^v[46]\.(.+)$
 RewriteCond %1 !^localhost
 RewriteRule !^(api|\.well-known) https://%1%{REQUEST_URI} [R=302,L]
 
+# Visitors whose browser does not ask for German start with the English page. Both pages link to each other.
+RewriteCond %{HTTP:Accept-Language} .
+RewriteCond %{HTTP:Accept-Language} !(^|[\s,])de\b [NC]
+RewriteRule ^$ en.html [L]
+
 # Pass the TLS version and cipher to PHP. Both stay empty when a proxy handles TLS.
 RewriteRule ^api - [E=TLS_PROTOCOL:%{SSL:SSL_PROTOCOL},E=TLS_CIPHER:%{SSL:SSL_CIPHER}]
 

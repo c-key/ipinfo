@@ -47,6 +47,10 @@ final readonly class DataUpdate
         'private_relay' => ['every' => 23 * 3600, 'minimum' => 1000, 'urls' => [
             'https://mask-api.icloud.com/egress-ip-ranges.csv',
         ]],
+        // Addresses on at least 3 of more than 30 blocklists. With fewer, wrong entries are more likely.
+        'blocklist' => ['every' => 23 * 3600, 'minimum' => 3000, 'urls' => [
+            'https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt',
+        ]],
     ];
 
     /**

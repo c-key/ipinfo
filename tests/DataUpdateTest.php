@@ -24,16 +24,17 @@ final class DataUpdateTest extends TestCase
 
     public function testDownloadsOnlyWhatIsDue(): void
     {
-        $all = ['tor', 'vpn', 'datacenter', 'private_relay', 'city', 'asn'];
+        $all = ['tor', 'vpn', 'datacenter', 'private_relay', 'blocklist', 'city', 'asn'];
         self::assertSame(array_fill_keys($all, null), $this->update(self::NOW));
-        self::assertSame(['asn.mmdb', 'city.mmdb', 'datacenter.bin', 'private_relay.bin', 'tor.bin', 'vpn.bin'], glob('*'));
-        self::assertCount(19, $this->asked);
+        $files = ['asn.mmdb', 'blocklist.bin', 'city.mmdb', 'datacenter.bin', 'private_relay.bin', 'tor.bin', 'vpn.bin'];
+        self::assertSame($files, glob('*'));
+        self::assertCount(20, $this->asked);
         self::assertSame(self::NOW, filemtime('tor.bin'));
         self::assertSame('2027-01-01 00:00', gmdate('Y-m-d H:i', (int) filemtime('city.mmdb')));
 
         self::assertSame([], $this->update(self::NOW + 54 * 60));
         self::assertSame(['tor' => null], $this->update(self::NOW + 55 * 60));
-        self::assertSame(['tor', 'vpn', 'datacenter', 'private_relay'], array_keys($this->update(self::NOW + 23 * 3600)));
+        self::assertSame(['tor', 'vpn', 'datacenter', 'private_relay', 'blocklist'], array_keys($this->update(self::NOW + 23 * 3600)));
         self::assertSame($all, array_keys($this->update(self::NOW + 17 * 86_400)));
     }
 
@@ -107,7 +108,7 @@ final class DataUpdateTest extends TestCase
     /** Building the large lists again would only make these tests slow. */
     private function finishOtherUpdates(): void
     {
-        foreach (['tor.bin', 'vpn.bin', 'datacenter.bin', 'private_relay.bin', 'city.mmdb', 'asn.mmdb'] as $file) {
+        foreach (['tor.bin', 'vpn.bin', 'datacenter.bin', 'private_relay.bin', 'blocklist.bin', 'city.mmdb', 'asn.mmdb'] as $file) {
             touch($file, self::NOW + 86_400);
         }
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IpInfo\Tests;
 
 use IpInfo\Application\AddressList;
+use IpInfo\Application\DataFiles;
 use IpInfo\Application\DescribeClient;
 use IpInfo\Application\InspectAddress;
 use IpInfo\Application\LocationLookup;
@@ -39,10 +40,10 @@ final class ApiTest extends TestCase
         $response = $this->get(['HTTP_USER_AGENT' => 'curl/8.23.0', 'HTTP_DNT' => '1']);
         self::assertSame(200, $response->status);
         self::assertSame(
-            '{"client":{"ip":"8.8.8.8","port":"51234","ips":{"8.8.8.8":{"ip":"8.8.8.8","hostname":"host.example","count":1,"valid":true}},'
+            '{"client":{"ip":"8.8.8.8","mac_address":null,"port":"51234","ips":{"8.8.8.8":{"ip":"8.8.8.8","hostname":"host.example","count":1,"valid":true}},'
             . '"browser":{"name":"curl","version":"8.23.0"},"os":null,"device":"other",'
             . '"location":{"country":"DE","region":"Bavaria","city":"Munich","latitude":48.1374,"longitude":11.5755,"utc_offsets":["+01:00"]},"provider":{"asn":64500,"name":"Example"},'
-            . '"anonymizer":{"tor":{"detected":true,"list_time":"2027-01-15T08:00:00+00:00"},'
+            . '"blocklist":{"detected":false,"list_time":null},"anonymizer":{"tor":{"detected":true,"list_time":"2027-01-15T08:00:00+00:00"},'
             . '"proxy":{"detected":false,"headers":[],"addresses":[]}}},"connection":{"http":"HTTP\/2.0","tls":null,"cipher":null},'
             . '"request":{"id":"abc","time":"2027-01-15T08:00:10+00:00"},"http":{"USER":{"AGENT":"curl\/8.23.0"},"DNT":"1"}}',
             $response->body,
@@ -65,8 +66,32 @@ final class ApiTest extends TestCase
     {
         yield ['/api/ip', 'text/plain; charset=utf-8', "2001:4860:4860::8888\n"];
         yield ['/api/ip.txt?a=1', 'text/plain; charset=utf-8', "2001:4860:4860::8888\n"];
-        yield ['/api/ip.json', 'application/json; charset=utf-8', '{"ip":"2001:4860:4860::8888"}'];
-        yield ['/api/ip.yaml', 'application/yaml', "ip: \"2001:4860:4860::8888\"\n"];
+        yield ['/api/ip.json', 'application/json; charset=utf-8', '{"ip":"2001:4860:4860::8888","mac_address":null}'];
+        yield ['/api/ip.yaml', 'application/yaml', "ip: \"2001:4860:4860::8888\"\nmac_address: null\n"];
+    }
+
+    public function testShowsTheMacAddressInAnIpv6Address(): void
+    {
+        $server = ['REMOTE_ADDR' => '2003:a::21b:44ff:fe11:3ab7'];
+        self::assertSame('00:1b:44:11:3a:b7', $this->client($server)['mac_address']);
+        self::assertSame(
+            "ip: \"2003:a::21b:44ff:fe11:3ab7\"\nmac_address: \"00:1b:44:11:3a:b7\"\n",
+            $this->get($server + ['REQUEST_URI' => '/api/ip.yaml'])->body,
+        );
+    }
+
+    public function testReportsOutdatedFiles(): void
+    {
+        $status = $this->get(['REQUEST_URI' => '/api/status']);
+        self::assertSame(200, $status->status);
+        self::assertSame('{"current":true,"files":{"tor":{"current":true,"time":"2027-01-15T08:00:00+00:00"}}}', $status->body);
+
+        $files = ['tor' => ['time' => 1_800_000_000, 'current' => true], 'vpn' => ['time' => null, 'current' => false]];
+        $status = $this->api(files: $files)->handle(new Request(['REQUEST_URI' => '/api/status'] + self::SERVER), 0);
+        self::assertSame(503, $status->status);
+        self::assertStringStartsWith('{"current":false,', $status->body);
+        self::assertStringEndsWith('"vpn":{"current":false,"time":null}}}', $status->body);
+        self::assertSame([], $this->hostnames->asked);
     }
 
     public function testKnowsNoOtherFormat(): void
@@ -120,8 +145,8 @@ final class ApiTest extends TestCase
     {
         $body = $this->api()->handle(new Request(['REQUEST_METHOD' => 'GET']), 0)->body;
         self::assertMatchesRegularExpression(
-            '/^{"client":{"ip":null,"port":"","ips":{},"browser":null,"os":null,"device":"other","location":null,"provider":null,'
-            . '"anonymizer":{"tor":{"detected":null,"list_time":"2027-01-15T08:00:00\+00:00"},'
+            '/^{"client":{"ip":null,"mac_address":null,"port":"","ips":{},"browser":null,"os":null,"device":"other","location":null,"provider":null,'
+            . '"blocklist":{"detected":null,"list_time":null},"anonymizer":{"tor":{"detected":null,"list_time":"2027-01-15T08:00:00\+00:00"},'
             . '"proxy":{"detected":false,"headers":\[\],"addresses":\[\]}}},"connection":{"http":"","tls":null,"cipher":null},"request":{"id":"[0-9a-f]{24}","time":"1970-01-01T00:00:00\+00:00"},"http":{}}$/D',
             $body,
         );
@@ -263,8 +288,12 @@ final class ApiTest extends TestCase
         return $this->client($server)['ips'];
     }
 
-    private function api(int $wait = 0, ?string $country = 'DE'): Api
-    {
+    /** @param array<string, array{time: int|null, current: bool}> $files */
+    private function api(
+        int $wait = 0,
+        ?string $country = 'DE',
+        array $files = ['tor' => ['time' => 1_800_000_000, 'current' => true]],
+    ): Api {
         $limit = self::createStub(RequestLimit::class);
         $limit->method('secondsToWait')->willReturn($wait);
         $locations = self::createStub(LocationLookup::class);
@@ -279,6 +308,11 @@ final class ApiTest extends TestCase
         $tor = self::createStub(AddressList::class);
         $tor->method('contains')->willReturn(true);
         $tor->method('time')->willReturn(1_800_000_000);
-        return new Api(new DescribeClient($this->hostnames), new InspectAddress($locations, ['tor' => $tor]), $limit);
+        $blocklist = self::createStub(AddressList::class);
+        $blocklist->method('contains')->willReturn(false);
+        $status = self::createStub(DataFiles::class);
+        $status->method('status')->willReturn($files);
+        $inspect = new InspectAddress($locations, ['blocklist' => $blocklist, 'tor' => $tor]);
+        return new Api(new DescribeClient($this->hostnames), $inspect, $limit, $status);
     }
 }

@@ -15,14 +15,17 @@ final readonly class FileAddressList implements AddressList
 {
     private const int RECORD = 32;
 
-    /** @param int $oldest a list from before this time gives no answer, because its addresses may have changed hands */
-    public function __construct(private string $file, private int $oldest)
+    /**
+     * @param int $oldest a list from before this time gives no answer, because its addresses may have changed hands
+     * @param bool $onlyIpv4 the source has no IPv6 addresses, so there is no answer for them
+     */
+    public function __construct(private string $file, private int $oldest, private bool $onlyIpv4 = false)
     {
     }
 
     public function contains(IpAddress $address): ?bool
     {
-        if (($this->time() ?? 0) < $this->oldest) {
+        if (($this->time() ?? 0) < $this->oldest || $this->onlyIpv4 && str_contains($address->text, ':')) {
             return null;
         }
         $file = @fopen($this->file, 'rb');

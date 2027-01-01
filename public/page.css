@@ -26,6 +26,11 @@ h1 {
   font-weight: 600;
 }
 
+.language {
+  float: right;
+  margin: 0;
+}
+
 h2 {
   margin: 2.5rem 0 0.5rem;
   font-size: 1.25rem;

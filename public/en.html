@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Your IP address</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="page.css">
+  <link rel="alternate" hreflang="de" href="index.html">
+  <script src="page.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <p class="language"><a href="index.html" lang="de" hreflang="de">Deutsch</a></p>
+    <h1>Your IP address</h1>
+    <p class="address"><output id="ip">loading …</output> <button id="copy" type="button" hidden>Copy</button> <button id="report" type="button" hidden>Copy report</button></p>
+    <p id="status" role="status"></p>
+    <noscript><p>This page needs JavaScript. Without JavaScript, <a href="/api/ip">/api/ip</a> shows only the address.</p></noscript>
+
+    <section>
+      <h2>Seen by the server</h2>
+      <dl id="server"></dl>
+      <p id="check" hidden>
+        <button id="verify" type="button">Verify the hostname</button>
+        <span id="verified" role="status"></span>
+      </p>
+      <figure id="map" hidden>
+        <svg id="world" viewBox="-180 -84 360 144" role="img">
+          <use href="world.svg#land"/>
+          <g id="place"><circle r="9"/><circle r="2.5"/></g>
+        </svg>
+        <figcaption>Approximate location of the address, not of your device</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>Tor, VPN and proxy</h2>
+      <p>Tor and iCloud Private Relay are easy to recognise. VPN lists have gaps, so “no” is not a proof.</p>
+      <dl id="anonymizer"></dl>
+    </section>
+
+    <section>
+      <h2>Only in your browser</h2>
+      <p>The page reads these values locally and does not send them. It also compares the time zone only here.</p>
+      <dl id="local"></dl>
+    </section>
+
+    <section>
+      <h2>Request headers</h2>
+      <p>This is how the browser requested the data for this page.</p>
+      <dl id="headers"></dl>
+    </section>
+
+    <section>
+      <h2>For scripts</h2>
+      <p><a href="/api/ip">text</a>, <a href="/api/ip.json">JSON</a>, <a href="/api/ip.yaml">YAML</a>, <a href="/api">everything as JSON</a>, <a href="/api/status">state of the lists</a></p>
+    </section>
+
+    <footer>
+      <p>Location and provider: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, the place is only approximate. VPN and data centre: <a href="https://github.com/X4BNet/lists_vpn">X4BNet</a> with data from <a href="https://www.iplocate.io">IPLocate.io</a> and <a href="https://github.com/Joe12387/open-source-vpn-ip-lists">open-source-vpn-ip-lists</a>. Private Relay: <a href="https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/">Apple</a>. Blocklist: <a href="https://github.com/stamparm/ipsum">IPsum</a>. Map: <a href="https://www.naturalearthdata.com">Natural Earth</a>. All lists are on this server, your address is not sent to these providers.</p>
+      <p id="ip2proxy" lang="en" hidden>IP-Info uses the IP2Proxy LITE database for <a href="https://www.ip2location.com">proxy and VPN detection</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

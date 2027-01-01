@@ -4,12 +4,14 @@ Zeigt einem Client, mit welcher IP-Adresse, welchem Browser und welchen HTTP-Kop
 
 | Aufruf | Antwort |
 | --- | --- |
-| `/` | HTML-Seite mit allen Angaben. Bildschirm, Fenster, Zeitzone und Sprachen liest sie im Browser aus und überträgt sie nicht. Wer nach 30 Minuten oder später zur offenen Seite zurückkehrt, bekommt neue Daten und einen Hinweis, was sich geändert hat. |
+| `/` | HTML-Seite mit allen Angaben, deutsch oder englisch je nach Spracheinstellung des Browsers. Bildschirm, Fenster, Zeitzone und Sprachen liest sie im Browser aus und überträgt sie nicht. Wer nach 30 Minuten oder später zur offenen Seite zurückkehrt, bekommt neue Daten und einen Hinweis, was sich geändert hat. „Bericht kopieren“ legt alle Angaben als Text in die Zwischenablage, z. B. für eine Supportanfrage. |
+| `/index.html`, `/en.html` | die Seite fest auf Deutsch oder Englisch |
 | `/api` | alle Angaben als JSON |
 | `/api?verify=hostname` | dazu `client.hostname_check`, die Gegenprüfung des Hostnamens |
 | `/api/ip`, `/api/ip.txt` | nur die IP-Adresse als Text |
-| `/api/ip.json` | `{"ip":"203.0.113.7"}` |
-| `/api/ip.yaml` | `ip: "203.0.113.7"` |
+| `/api/ip.json` | `{"ip":"203.0.113.7","mac_address":null}` |
+| `/api/ip.yaml` | dieselben zwei Felder als YAML |
+| `/api/status` | ob Standortdaten und Listen aktuell sind. Status 200, wenn alle aktuell sind, sonst 503. |
 
 ## Beispiel für `/api?verify=hostname`
 
@@ -17,6 +19,7 @@ Zeigt einem Client, mit welcher IP-Adresse, welchem Browser und welchen HTTP-Kop
 {
   "client": {
     "ip": "203.0.113.7",
+    "mac_address": null,
     "port": "51234",
     "ips": {
       "203.0.113.7": { "ip": "203.0.113.7", "hostname": "host.example.net", "count": 1, "valid": true }
@@ -26,6 +29,7 @@ Zeigt einem Client, mit welcher IP-Adresse, welchem Browser und welchen HTTP-Kop
     "device": "computer",
     "location": { "country": "DE", "region": "Bavaria", "city": "Munich", "latitude": 48.1374, "longitude": 11.5755, "utc_offsets": ["+01:00"] },
     "provider": { "asn": 64500, "name": "Example Net" },
+    "blocklist": { "detected": false, "list_time": "2026-12-31T04:17:09+00:00" },
     "anonymizer": {
       "tor": { "detected": false, "list_time": "2026-12-31T16:17:04+00:00" },
       "vpn": { "detected": false, "list_time": "2026-12-31T04:17:05+00:00" },
@@ -54,6 +58,7 @@ Die Werte im Beispiel sind erfunden.
 | Feld | Bedeutung |
 | --- | --- |
 | `client.ip` | Adresse der Verbindung. Nur sie ist verlässlich. |
+| `client.mac_address` | MAC-Adresse, wenn sie in der IPv6-Adresse steckt, sonst `null`. Mit ihr ist das Gerät in jedem Netz wiederzuerkennen. Bei einer zufälligen IPv6-Adresse liegt die Erkennung in etwa 1 von 262.000 Fällen falsch. |
 | `client.port` | Port der Verbindung auf der Seite des Clients |
 | `client.ips` | diese Adresse und alle aus Kopfzeilen wie `X-Forwarded-For`. Kopfzeilen kann der Client frei erfinden. |
 | `…hostname` | Name aus dem Reverse-DNS, nur für `client.ip` und nur bei einer öffentlichen Adresse, sonst `null` |
@@ -64,13 +69,14 @@ Die Werte im Beispiel sind erfunden.
 | `client.location` | Land als ISO-Kürzel, Region, Ort und Koordinaten nach DB-IP. Der Ort ist ungefähr und kann falsch sein. |
 | `…utc_offsets` | alle Zeitabstände zu UTC, die in diesem Land gerade gelten. Hat das Gerät einen anderen, deutet das auf VPN, Proxy oder eine Reise hin. |
 | `client.provider` | Nummer (ASN) und Name des Netzbetreibers |
+| `client.blocklist` | ob die IPv4-Adresse auf mindestens drei Sperrlisten für Angriffe oder Spam steht. Bei wechselnden Adressen kann ein früherer Nutzer der Grund sein. Für IPv6 ist `detected` immer `null`. |
 | `client.anonymizer.tor` | ob die Adresse ein Tor-Ausgang ist |
 | `client.anonymizer.vpn` | ob die Adresse auf einer VPN-Liste steht. Die Listen haben Lücken, `false` ist kein Beweis. |
 | `client.anonymizer.datacenter` | ob die Adresse einem Rechenzentrum oder VPN-Anbieter gehört. Ein selbst betriebener VPN-Server fällt nur hier auf. |
 | `client.anonymizer.private_relay` | ob die Adresse zu iCloud Private Relay von Apple gehört. Bei `true` sind meist auch `datacenter` und manchmal `vpn` `true`. |
 | `client.anonymizer.public_proxy` | ob die Adresse als öffentlicher Proxy bekannt ist. Das Feld gibt es nur, wenn [IP2Proxy LITE](docs/hosting.md#öffentliche-proxys-erkennen) eingerichtet ist. |
 | `client.anonymizer.proxy` | Kopfzeilen, mit denen sich ein Proxy selbst nennt, und die Adressen darin. Ein Proxy, der sich nicht nennt, bleibt unerkannt. Der Client kann die Kopfzeilen auch erfinden. |
-| `…detected`, `…list_time` | `null` bei `detected` heißt: Liste fehlt oder ist zu alt, oder die Adresse ist privat. `list_time` ist der Zeitpunkt des Downloads. |
+| `…detected`, `…list_time` | `null` bei `detected` heißt: Liste fehlt oder ist zu alt, oder sie gilt für diese Adresse nicht, z. B. bei privaten Adressen. `list_time` ist der Zeitpunkt des Downloads. |
 | `client.hostname_check` | nur mit `?verify=hostname`. `method` beschreibt, wie geprüft wurde. Ohne Hostnamen ist `verified` `null`. |
 | `connection` | HTTP-Version, TLS-Version und Verschlüsselungsverfahren. Ohne TLS oder hinter einem Proxy sind die TLS-Werte `null`. |
 | `request.id` | Kennung aus dem Apache-Protokoll. Ohne `mod_unique_id` ist sie zufällig. |
@@ -99,6 +105,7 @@ Der zweite Befehl lädt Standortdaten und Listen, zusammen etwa 80 MB. Ohne ihn 
 | Tor | [Ausgangsliste](https://check.torproject.org/torbulkexitlist) und [Onionoo](https://metrics.torproject.org/onionoo.html) des Tor-Projekts | keine Angabe gefunden |
 | VPN, Rechenzentrum | [X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn) mit Daten von [IPLocate.io](https://www.iplocate.io) | MIT, Daten von IPLocate CC BY-SA 4.0 |
 | VPN | [open-source-vpn-ip-lists](https://github.com/Joe12387/open-source-vpn-ip-lists) | CC0 |
+| Sperrliste | [IPsum](https://github.com/stamparm/ipsum), Stufe 3 | Unlicense, gemeinfrei |
 | iCloud Private Relay | [Adressliste von Apple](https://mask-api.icloud.com/egress-ip-ranges.csv) | keine Angabe gefunden |
 | öffentliche Proxys, nur mit eigenem Konto | [IP2Proxy LITE](https://lite.ip2location.com/ip2proxy-lite) PX10 | CC BY-SA 4.0 |
 

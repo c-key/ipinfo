@@ -46,4 +46,18 @@ final class IpAddressTest extends TestCase
     {
         self::assertSame($expected, IpAddress::parse($text)?->isPublic());
     }
+
+    #[TestWith(['2003:a:b::21b:44ff:fe11:3ab7', '00:1b:44:11:3a:b7'])]
+    #[TestWith(['2003:a:b:0:f6ff:ffff:feff:ff01', 'f4:ff:ff:ff:ff:01'])]
+    // Random, as with privacy extensions
+    #[TestWith(['2003:a:b::21b:44ff:fd11:3ab7', null])]
+    #[TestWith(['2003:a:b::21b:44fe:fe11:3ab7', null])]
+    // Changed at random by the device or not an address of a single card
+    #[TestWith(['2003:a:b::1b:44ff:fe11:3ab7', null])]
+    #[TestWith(['2003:a:b::31b:44ff:fe11:3ab7', null])]
+    #[TestWith(['8.8.8.8', null])]
+    public function testFindsTheMacAddressOfTheDevice(string $text, ?string $expected): void
+    {
+        self::assertSame($expected, IpAddress::parse($text)?->macAddress());
+    }
 }

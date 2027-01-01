@@ -27,10 +27,13 @@ Der Cronjob lädt nur, was fällig ist, und gibt nur bei Fehlern etwas aus:
 | --- | --- | --- |
 | Tor | jede Stunde, etwa 0,3 MB | Ausgänge wechseln laufend. Das Tor-Projekt baut die Liste nach eigener Angabe höchstens alle 40 Minuten neu. |
 | VPN, Rechenzentrum | jeden Tag, etwa 1,3 MB | Die Quellen bauen ihre Listen täglich oder öfter. |
+| Sperrliste | jeden Tag, etwa 0,3 MB | IPsum erscheint täglich. |
 | iCloud Private Relay | jeden Tag, etwa 12 MB | Apple nennt keinen Abstand. |
 | Standort, Provider | jeden Monat, etwa 65 MB | DB-IP veröffentlicht am Monatsersten. Fehlt die neue Datei noch, versucht der Cronjob es jede Stunde wieder. |
 
 Die Minute 17 meidet die volle Stunde, zu der viele Server gleichzeitig abfragen.
+
+`https://<domain>/api/status` antwortet mit 503, sobald eine Datei fehlt oder zu alt ist. Ein Überwachungsdienst, der den Status abfragt, meldet so einen ausgefallenen Cronjob. Eine Abfrage je Stunde reicht.
 
 ## Öffentliche Proxys erkennen
 
@@ -80,6 +83,7 @@ Alle drei zeigen beim Hoster auf denselben Ordner `public/` und brauchen ein gü
 - `connection.tls` in `/api` nennt die TLS-Version. Bei `null` endet TLS vor Apache an einem Proxy, dann beschreibt auch `connection.http` nur die Strecke zwischen Proxy und Apache.
 - `client.anonymizer.proxy.detected` ist ohne Proxy `false`. Steht dort immer `true`, fügt ein Proxy des Hosters die Kopfzeilen an. Dann sagt das Feld nichts aus.
 - `https://v4.<domain>/api/ip` nennt eine IPv4-Adresse, `https://v6.<domain>/api/ip` eine IPv6-Adresse.
+- `https://<domain>/api/status` liefert 200.
 - `https://<domain>/.user.ini` liefert 404.
 - [SSL Labs](https://www.ssllabs.com/ssltest/) prüft TLS. Dort „Do not show the results on the boards“ ankreuzen. TLS 1.2 und 1.3 stellt der Hoster ein, HSTS setzt `public/.htaccess`.
 

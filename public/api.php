@@ -5,6 +5,7 @@ declare(strict_types=1);
 use IpInfo\Application\DescribeClient;
 use IpInfo\Application\InspectAddress;
 use IpInfo\Infrastructure\DnsHostnameLookup;
+use IpInfo\Infrastructure\DownloadedFiles;
 use IpInfo\Infrastructure\FileAddressList;
 use IpInfo\Infrastructure\FileRequestLimit;
 use IpInfo\Infrastructure\MmdbLocationLookup;
@@ -20,19 +21,30 @@ $request = new Request($_SERVER);
 try {
     $data = dirname(__DIR__) . '/data';
     $now = time();
+    // Older files give no answer. Tor changes every hour, proxies and attackers within days, the other networks rarely.
+    // DB-IP dates its files to the first day of the month.
+    $days = ['tor' => 1, 'vpn' => 14, 'datacenter' => 14, 'private_relay' => 14, 'blocklist' => 3, 'city' => 40, 'asn' => 40];
+    if (is_file("$data/ip2proxy-token")) {
+        // Optional, see docs/hosting.md.
+        $days['public_proxy'] = 3;
+    }
+    $files = [];
+    foreach ($days as $name => $age) {
+        $type = in_array($name, ['city', 'asn', 'public_proxy'], true) ? 'mmdb' : 'bin';
+        $files[$name] = ['file' => "$data/lists/$name.$type", 'days' => $age];
+    }
+    $lists = [];
+    foreach (array_diff_key($files, ['city' => null, 'asn' => null]) as $name => ['file' => $file, 'days' => $age]) {
+        $oldest = $now - $age * 86_400;
+        $lists[$name] = $name === 'public_proxy'
+            ? new MmdbProxyList($file, $oldest)
+            : new FileAddressList($file, $oldest, onlyIpv4: $name === 'blocklist');
+    }
     $response = new Api(
         new DescribeClient(new DnsHostnameLookup()),
-        new InspectAddress(new MmdbLocationLookup("$data/lists/city.mmdb", "$data/lists/asn.mmdb"), [
-            // Tor changes every hour, the networks of the others rarely.
-            'tor' => new FileAddressList("$data/lists/tor.bin", oldest: $now - 86_400),
-            'vpn' => new FileAddressList("$data/lists/vpn.bin", oldest: $now - 14 * 86_400),
-            'datacenter' => new FileAddressList("$data/lists/datacenter.bin", oldest: $now - 14 * 86_400),
-            'private_relay' => new FileAddressList("$data/lists/private_relay.bin", oldest: $now - 14 * 86_400),
-            // Optional, see docs/hosting.md. Open proxies come and go within days.
-        ] + (is_file("$data/ip2proxy-token") ? [
-            'public_proxy' => new MmdbProxyList("$data/lists/public_proxy.mmdb", oldest: $now - 3 * 86_400),
-        ] : [])),
+        new InspectAddress(new MmdbLocationLookup($files['city']['file'], $files['asn']['file']), $lists),
         new FileRequestLimit("$data/limits", limit: 60),
+        new DownloadedFiles($files),
     )->handle($request, $now);
 } catch (Throwable $error) {
     error_log('IP-Info: ' . $error->getMessage());

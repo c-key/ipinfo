@@ -8,12 +8,14 @@
   <title>Deine IP-Adresse</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="page.css">
+  <link rel="alternate" hreflang="en" href="en.html">
   <script src="page.js" type="module"></script>
 </head>
 <body>
   <main>
+    <p class="language"><a href="en.html" lang="en" hreflang="en">English</a></p>
     <h1>Deine IP-Adresse</h1>
-    <p class="address"><output id="ip">wird geladen …</output> <button id="copy" type="button" hidden>Kopieren</button></p>
+    <p class="address"><output id="ip">wird geladen …</output> <button id="copy" type="button" hidden>Kopieren</button> <button id="report" type="button" hidden>Bericht kopieren</button></p>
     <p id="status" role="status"></p>
     <noscript><p>Diese Seite braucht JavaScript. Ohne JavaScript zeigt <a href="/api/ip">/api/ip</a> nur die Adresse.</p></noscript>
 
@@ -53,11 +55,11 @@
 
     <section>
       <h2>Für Skripte</h2>
-      <p><a href="/api/ip">Text</a>, <a href="/api/ip.json">JSON</a>, <a href="/api/ip.yaml">YAML</a>, <a href="/api">alle Angaben als JSON</a></p>
+      <p><a href="/api/ip">Text</a>, <a href="/api/ip.json">JSON</a>, <a href="/api/ip.yaml">YAML</a>, <a href="/api">alle Angaben als JSON</a>, <a href="/api/status">Stand der Listen</a></p>
     </section>
 
     <footer>
-      <p>Standort und Provider: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, der Ort ist nur ungefähr. VPN und Rechenzentrum: <a href="https://github.com/X4BNet/lists_vpn">X4BNet</a> mit Daten von <a href="https://www.iplocate.io">IPLocate.io</a> und <a href="https://github.com/Joe12387/open-source-vpn-ip-lists">open-source-vpn-ip-lists</a>. Private Relay: <a href="https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/">Apple</a>. Karte: <a href="https://www.naturalearthdata.com">Natural Earth</a>. Alle Listen liegen auf diesem Server, deine Adresse geht nicht an diese Anbieter.</p>
+      <p>Standort und Provider: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, der Ort ist nur ungefähr. VPN und Rechenzentrum: <a href="https://github.com/X4BNet/lists_vpn">X4BNet</a> mit Daten von <a href="https://www.iplocate.io">IPLocate.io</a> und <a href="https://github.com/Joe12387/open-source-vpn-ip-lists">open-source-vpn-ip-lists</a>. Private Relay: <a href="https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/">Apple</a>. Sperrliste: <a href="https://github.com/stamparm/ipsum">IPsum</a>. Karte: <a href="https://www.naturalearthdata.com">Natural Earth</a>. Alle Listen liegen auf diesem Server, deine Adresse geht nicht an diese Anbieter.</p>
       <p id="ip2proxy" lang="en" hidden>IP-Info uses the IP2Proxy LITE database for <a href="https://www.ip2location.com">proxy and VPN detection</a>.</p>
     </footer>
   </main>
