@@ -153,6 +153,30 @@ function showLocal() {
   ]);
 }
 
+const maxAge = 30 * 60 * 1000;
+let shown = null;
+let loading = false;
+
+/** Names what a reload changed. The times of the lists are left out, because they change several times a day. */
+function announce({ client }) {
+  const facts = {
+    'IP-Adresse': client.ip,
+    Standort: place(client.location),
+    Provider: client.provider?.name ?? 'unbekannt',
+    'Tor, VPN und Proxy': Object.values(client.anonymizer).map((check) => check?.detected).join(),
+  };
+  if (shown) {
+    const changed = Object.keys(facts).filter((name) => facts[name] !== shown.facts[name])
+      .map((name) => (name === 'IP-Adresse' ? `${name} (vorher ${shown.facts[name]})` : name));
+    byId('status').textContent = `Um ${new Date().toLocaleTimeString('de-DE', { timeStyle: 'short' })} Uhr automatisch aktualisiert. `
+      + (changed.length ? `Geändert: ${changed.join(', ')}.` : 'Adresse, Standort und Provider sind gleich geblieben.');
+  } else {
+    byId('status').textContent = '';
+  }
+  byId('verified').textContent = '';
+  shown = { facts, at: Date.now() };
+}
+
 async function load() {
   const response = await fetch('/api');
   if (response.status === 429) {
@@ -162,6 +186,7 @@ async function load() {
     throw new Error('Der Server meldet einen Fehler.');
   }
   const data = await response.json();
+  announce(data);
   showServer(data, 'wird geprüft …');
   showMap(data.client.location);
   showAnonymizer(data.client.location, data.client.anonymizer);
@@ -192,8 +217,31 @@ byId('verify').addEventListener('click', async () => {
 });
 addEventListener('resize', showLocal);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', showLocal);
+
+/** Runs at the start and whenever the visitor returns. Recent data stays as it is. */
+async function refresh() {
+  if (loading || (shown && (document.hidden || Date.now() - shown.at < maxAge))) {
+    return;
+  }
+  loading = true;
+  try {
+    await load();
+  } catch (error) {
+    const reason = error instanceof TypeError ? 'Der Server ist nicht erreichbar.' : error.message;
+    if (shown) {
+      byId('status').textContent = `${reason} Die Angaben sind vom ${new Date(shown.at).toLocaleString('de-DE')}.`;
+    } else {
+      byId('ip').textContent = 'nicht verfügbar';
+      byId('status').textContent = reason;
+    }
+  } finally {
+    loading = false;
+  }
+}
+
+document.addEventListener('visibilitychange', refresh);
+for (const event of ['focus', 'pageshow', 'online']) {
+  addEventListener(event, refresh);
+}
 showLocal();
-load().catch((error) => {
-  byId('ip').textContent = 'nicht verfügbar';
-  byId('status').textContent = error instanceof TypeError ? 'Der Server ist nicht erreichbar.' : error.message;
-});
+refresh();

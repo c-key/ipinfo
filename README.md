@@ -4,7 +4,7 @@ Zeigt einem Client, mit welcher IP-Adresse, welchem Browser und welchen HTTP-Kop
 
 | Aufruf | Antwort |
 | --- | --- |
-| `/` | HTML-Seite mit allen Angaben. Bildschirm, Fenster, Zeitzone und Sprachen liest sie im Browser aus und überträgt sie nicht. |
+| `/` | HTML-Seite mit allen Angaben. Bildschirm, Fenster, Zeitzone und Sprachen liest sie im Browser aus und überträgt sie nicht. Wer nach 30 Minuten oder später zur offenen Seite zurückkehrt, bekommt neue Daten und einen Hinweis, was sich geändert hat. |
 | `/api` | alle Angaben als JSON |
 | `/api?verify=hostname` | dazu `client.hostname_check`, die Gegenprüfung des Hostnamens |
 | `/api/ip`, `/api/ip.txt` | nur die IP-Adresse als Text |
