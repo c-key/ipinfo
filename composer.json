@@ -10,12 +10,14 @@
   },
   "require-dev": {
     "deptrac/deptrac": "^4.0",
+    "ext-zip": "*",
     "infection/infection": "^0.32",
     "phpstan/phpstan": "^2.1",
     "phpunit/phpunit": "^13.0",
     "squizlabs/php_codesniffer": "^4.0",
     "vimeo/psalm": "^6.0 || ^7.0"
   },
+  "suggest": { "ext-zip": "Needed only for the optional list of public proxies" },
   "autoload": { "psr-4": { "IpInfo\\": "src/" } },
   "autoload-dev": { "psr-4": { "IpInfo\\Tests\\": "tests/" } },
   "scripts": {

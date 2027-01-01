@@ -8,6 +8,7 @@ use Closure;
 use MaxMind\Db\Reader;
 use RuntimeException;
 use Throwable;
+use ZipArchive;
 
 /** Downloads the lists and databases that are due. A failed download keeps the previous file. */
 final readonly class DataUpdate
@@ -48,8 +49,11 @@ final readonly class DataUpdate
         ]],
     ];
 
-    /** @param Closure(string, string): bool $download gets the URL and the target file */
-    public function __construct(private string $directory, private Closure $download)
+    /**
+     * @param Closure(string, string): bool $download gets the URL and the target file
+     * @param string|null $proxyToken of an account at IP2Location, without it there is no list of public proxies
+     */
+    public function __construct(private string $directory, private Closure $download, private ?string $proxyToken = null)
     {
     }
 
@@ -66,6 +70,10 @@ final readonly class DataUpdate
             if (gmdate('Y-m', $this->time("$name.mmdb")) < gmdate('Y-m', $now)) {
                 $results[$name] = self::attempt(fn () => $this->updateDatabase($name, $now));
             }
+        }
+        $token = $this->proxyToken;
+        if ($token !== null && $now - $this->time('public_proxy.mmdb') >= 23 * 3600) {
+            $results['public_proxy'] = self::attempt(fn () => $this->updateProxies($token, $now));
         }
         return $results;
     }
@@ -98,11 +106,33 @@ final readonly class DataUpdate
             }
             $archive = $this->fetch(self::databaseUrl($name, $month), $name);
         }
-        copy("compress.zlib://$archive", "$archive.mmdb");
-        rename("$archive.mmdb", $archive);
+        $this->publishDatabase($name, "compress.zlib://$archive", (int) strtotime("$month-01 UTC"));
+    }
+
+    private function updateProxies(string $token, int $now): void
+    {
+        $url = 'https://www.ip2location.com/download?file=PX10LITEMMDB&token=' . rawurlencode($token);
+        $archive = $this->fetch($url, 'public_proxy');
+        $zip = new ZipArchive();
+        if ($zip->open($archive, ZipArchive::RDONLY) !== true) {
+            // A wrong token or too many downloads give status 200 and a short text such as NO PERMISSION.
+            throw new RuntimeException('no ZIP file, IP2Location answers: ' . file_get_contents($archive, length: 100));
+        }
+        $names = array_map(static fn (int $index): string => (string) $zip->getNameIndex($index), range(0, $zip->count() - 1));
+        $zip->close();
+        $name = array_find($names, static fn (string $name): bool => str_ends_with(strtolower($name), '.mmdb'))
+            ?? throw new RuntimeException('no database in the ZIP file');
+        $this->publishDatabase('public_proxy', "zip://$archive#$name", $now);
+    }
+
+    private function publishDatabase(string $name, string $source, int $time): void
+    {
+        $file = "$this->directory/$name.tmp";
+        copy($source, "$file.mmdb");
+        rename("$file.mmdb", $file);
         // Fails for an incomplete file, because the description is at its end.
-        new Reader($archive)->close();
-        $this->publish($name, "$name.mmdb", (int) strtotime("$month-01 UTC"));
+        new Reader($file)->close();
+        $this->publish($name, "$name.mmdb", $time);
     }
 
     private static function databaseUrl(string $name, string $month): string
@@ -114,7 +144,8 @@ final readonly class DataUpdate
     {
         $file = "$this->directory/$name.tmp";
         if (!($this->download)($url, $file)) {
-            throw new RuntimeException("cannot download $url");
+            // Cron mails this message, therefore it must not contain the token.
+            throw new RuntimeException('cannot download ' . preg_replace('/token=.*/', 'token=[hidden]', $url));
         }
         return $file;
     }

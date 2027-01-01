@@ -18,7 +18,12 @@ if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
     exit(1);
 }
 $context = stream_context_create(['http' => ['timeout' => 30]]);
-$update = new DataUpdate($directory, static fn (string $url, string $file): bool => @copy($url, $file, $context));
+$token = dirname(__DIR__) . '/data/ip2proxy-token';
+$update = new DataUpdate(
+    $directory,
+    static fn (string $url, string $file): bool => @copy($url, $file, $context),
+    is_file($token) ? trim((string) file_get_contents($token)) : null,
+);
 $failed = false;
 foreach ($update->run(time()) as $name => $error) {
     // Cron mails every output, therefore success is silent.

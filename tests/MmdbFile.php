@@ -27,6 +27,9 @@ final readonly class MmdbFile
 
     private static function encode(mixed $value): string
     {
+        if (is_bool($value)) {
+            return pack('C2', (int) $value, 14 - 7);
+        }
         if (is_int($value)) {
             return chr(6 << 5 | 4) . pack('N', $value);
         }

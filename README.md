@@ -67,6 +67,7 @@ Die Werte im Beispiel sind erfunden.
 | `client.anonymizer.vpn` | ob die Adresse auf einer VPN-Liste steht. Die Listen haben Lücken, `false` ist kein Beweis. |
 | `client.anonymizer.datacenter` | ob die Adresse einem Rechenzentrum oder VPN-Anbieter gehört. Ein selbst betriebener VPN-Server fällt nur hier auf. |
 | `client.anonymizer.private_relay` | ob die Adresse zu iCloud Private Relay von Apple gehört. Bei `true` sind meist auch `datacenter` und manchmal `vpn` `true`. |
+| `client.anonymizer.public_proxy` | ob die Adresse als öffentlicher Proxy bekannt ist. Das Feld gibt es nur, wenn [IP2Proxy LITE](docs/hosting.md#öffentliche-proxys-erkennen) eingerichtet ist. |
 | `client.anonymizer.proxy` | Kopfzeilen, mit denen sich ein Proxy selbst nennt, und die Adressen darin. Ein Proxy, der sich nicht nennt, bleibt unerkannt. Der Client kann die Kopfzeilen auch erfinden. |
 | `…detected`, `…list_time` | `null` bei `detected` heißt: Liste fehlt oder ist zu alt, oder die Adresse ist privat. `list_time` ist der Zeitpunkt des Downloads. |
 | `client.hostname_check` | nur mit `?verify=hostname`. `method` beschreibt, wie geprüft wurde. Ohne Hostnamen ist `verified` `null`. |
@@ -98,8 +99,9 @@ Der zweite Befehl lädt Standortdaten und Listen, zusammen etwa 80 MB. Ohne ihn 
 | VPN, Rechenzentrum | [X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn) mit Daten von [IPLocate.io](https://www.iplocate.io) | MIT, Daten von IPLocate CC BY-SA 4.0 |
 | VPN | [open-source-vpn-ip-lists](https://github.com/Joe12387/open-source-vpn-ip-lists) | CC0 |
 | iCloud Private Relay | [Adressliste von Apple](https://mask-api.icloud.com/egress-ip-ranges.csv) | keine Angabe gefunden |
+| öffentliche Proxys, nur mit eigenem Konto | [IP2Proxy LITE](https://lite.ip2location.com/ip2proxy-lite) PX10 | CC BY-SA 4.0 |
 
-Die Daten liegen nicht in diesem Repository. DB-IP verlangt einen Link auf jeder Seite, die Standort oder Provider anzeigt.
+Die Daten liegen nicht in diesem Repository. DB-IP verlangt einen Link auf jeder Seite, die Standort oder Provider anzeigt. IP2Proxy verlangt einen festen Satz mit Link. Die HTML-Seite enthält beides.
 
 ## Dokumentation
 

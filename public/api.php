@@ -8,6 +8,7 @@ use IpInfo\Infrastructure\DnsHostnameLookup;
 use IpInfo\Infrastructure\FileAddressList;
 use IpInfo\Infrastructure\FileRequestLimit;
 use IpInfo\Infrastructure\MmdbLocationLookup;
+use IpInfo\Infrastructure\MmdbProxyList;
 use IpInfo\Presentation\Api;
 use IpInfo\Presentation\Request;
 use IpInfo\Presentation\Response;
@@ -27,7 +28,10 @@ try {
             'vpn' => new FileAddressList("$data/lists/vpn.bin", oldest: $now - 14 * 86_400),
             'datacenter' => new FileAddressList("$data/lists/datacenter.bin", oldest: $now - 14 * 86_400),
             'private_relay' => new FileAddressList("$data/lists/private_relay.bin", oldest: $now - 14 * 86_400),
-        ]),
+            // Optional, see docs/hosting.md. Open proxies come and go within days.
+        ] + (is_file("$data/ip2proxy-token") ? [
+            'public_proxy' => new MmdbProxyList("$data/lists/public_proxy.mmdb", oldest: $now - 3 * 86_400),
+        ] : [])),
         new FileRequestLimit("$data/limits", limit: 60),
     )->handle($request, $now);
 } catch (Throwable $error) {

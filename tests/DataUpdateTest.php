@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace IpInfo\Tests;
 
 use IpInfo\Infrastructure\DataUpdate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ZipArchive;
 
 final class DataUpdateTest extends TestCase
 {
@@ -66,8 +68,67 @@ final class DataUpdateTest extends TestCase
         self::assertSame('2027-01-01', gmdate('Y-m-d', (int) filemtime('city.mmdb')));
     }
 
+    public function testDownloadsProxiesOnlyWithAToken(): void
+    {
+        $database = MmdbFile::build(['is_public_proxy' => true]);
+        $this->answers = ['PX10LITEMMDB&token=a%26b' => self::zip(['LICENSE.TXT' => 'x', 'IP2PROXY.MMDB' => $database])];
+        $this->finishOtherUpdates();
+        self::assertSame([], $this->update(self::NOW));
+        self::assertSame(['public_proxy' => null], $this->update(self::NOW, 'a&b'));
+        self::assertStringEqualsFile('public_proxy.mmdb', $database);
+        self::assertSame(self::NOW, filemtime('public_proxy.mmdb'));
+
+        self::assertSame([], $this->update(self::NOW + 23 * 3600 - 1, 'a&b'));
+        self::assertSame(['public_proxy' => null], $this->update(self::NOW + 23 * 3600, 'a&b'));
+    }
+
+    #[DataProvider('brokenProxies')]
+    public function testKeepsTheOldProxiesAndHidesTheToken(?string $answer, string $error): void
+    {
+        $this->finishOtherUpdates();
+        file_put_contents('public_proxy.mmdb', 'old');
+        touch('public_proxy.mmdb', 1000);
+        $this->answers = ['PX10' => $answer];
+        $message = (string) $this->update(self::NOW, 'secret')['public_proxy'];
+        self::assertStringContainsString($error, $message);
+        self::assertStringNotContainsString('secret', $message);
+        self::assertStringEqualsFile('public_proxy.mmdb', 'old');
+    }
+
+    /** @return iterable<array{string|null, string}> */
+    public static function brokenProxies(): iterable
+    {
+        yield [null, 'cannot download https://www.ip2location.com/download?file=PX10LITEMMDB&token=[hidden]'];
+        yield ['NO PERMISSION', 'no ZIP file, IP2Location answers: NO PERMISSION'];
+        yield [self::zip(['README.TXT' => 'x']), 'no database in the ZIP file'];
+        yield [self::zip(['A.MMDB' => 'x']), 'public_proxy.tmp'];
+    }
+
+    /** Building the large lists again would only make these tests slow. */
+    private function finishOtherUpdates(): void
+    {
+        foreach (['tor.bin', 'vpn.bin', 'datacenter.bin', 'private_relay.bin', 'city.mmdb', 'asn.mmdb'] as $file) {
+            touch($file, self::NOW + 86_400);
+        }
+    }
+
+    /** @param array<string, string> $files */
+    private static function zip(array $files): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'ipinfo');
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::OVERWRITE);
+        foreach ($files as $name => $content) {
+            $zip->addFromString($name, $content);
+        }
+        $zip->close();
+        $content = (string) file_get_contents($path);
+        unlink($path);
+        return $content;
+    }
+
     /** @return array<string, string|null> */
-    private function update(int $now): array
+    private function update(int $now, ?string $token = null): array
     {
         clearstatcache();
         return new DataUpdate($this->directory, function (string $url, string $file): bool {
@@ -79,7 +140,7 @@ final class DataUpdateTest extends TestCase
             }
             $answer = str_ends_with($url, '.gz') ? (string) gzencode(MmdbFile::build(['x' => 'y'])) : self::addresses();
             return file_put_contents($file, $answer) !== false;
-        })->run($now);
+        }, $token)->run($now);
     }
 
     private static function addresses(): string

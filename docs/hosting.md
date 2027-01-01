@@ -32,6 +32,16 @@ Der Cronjob lädt nur, was fällig ist, und gibt nur bei Fehlern etwas aus:
 
 Die Minute 17 meidet die volle Stunde, zu der viele Server gleichzeitig abfragen.
 
+## Öffentliche Proxys erkennen
+
+Freiwillig. Die Liste IP2Proxy LITE kennt öffentliche Proxys und Web-Proxys, die sich nicht über Kopfzeilen melden. PHP braucht dafür die Erweiterung `zip` und `data/` etwa 200 MB mehr Platz.
+
+1. Auf [IP2Location.com](https://www.ip2location.com/) ein kostenloses Konto anlegen und dort das Download-Token kopieren.
+2. Das Token als einzige Zeile in die Datei `data/ip2proxy-token` schreiben. Es gehört nicht ins Repository.
+3. `php bin/update-data.php` einmal von Hand starten. Danach lädt der Cronjob die Liste jeden Tag.
+
+Meldet der Cronjob `NO PERMISSION`, ist das Token falsch. Ist die Liste älter als drei Tage, steht `null` in `detected`. Zum Abschalten die Datei `data/ip2proxy-token` löschen.
+
 ## IPv4 und IPv6 gleichzeitig anzeigen
 
 Ein Browser nutzt je Verbindung nur eine der beiden Adressen. Für die zweite braucht die Seite zwei Subdomains vor ihrem eigenen Namen. Beispiel für `ip.example.org`:
@@ -75,4 +85,4 @@ Alle drei zeigen beim Hoster auf denselben Ordner `public/` und brauchen ein gü
 
 ## Sichern
 
-Nicht nötig. Alles unter `data/` legt die Anwendung neu an.
+Nur `data/ip2proxy-token`, falls vorhanden. Alles andere unter `data/` legt die Anwendung neu an.

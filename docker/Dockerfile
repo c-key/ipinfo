@@ -2,7 +2,9 @@
 FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
 
 FROM php:8.5-apache@sha256:482f5e761acf3dae9115046094165205ec33f6492de9d0f1fc714a634f2b2d5e AS base
-RUN a2enmod rewrite headers unique_id \
+RUN apt-get update && apt-get install -y --no-install-recommends libzip-dev && rm -rf /var/lib/apt/lists/* \
+ && docker-php-ext-install zip \
+ && a2enmod rewrite headers unique_id \
  && sed -ri 's!/var/www/html!/app/public!g' /etc/apache2/sites-available/000-default.conf \
  && printf '<Directory /app/public>\n  AllowOverride All\n  Require all granted\n</Directory>\nServerTokens Prod\nServerSignature Off\nServerName localhost\n' > /etc/apache2/conf-enabled/zz-ipinfo.conf
 WORKDIR /app

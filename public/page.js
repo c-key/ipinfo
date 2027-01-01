@@ -27,16 +27,18 @@ function listed({ detected, list_time: time }, yes, no) {
   return `${detected ? yes : no} (Liste vom ${new Date(time).toLocaleString('de-DE')})`;
 }
 
-function showAnonymizer({ tor, vpn, datacenter, private_relay: relay, proxy }) {
+function showAnonymizer({ tor, vpn, datacenter, private_relay: relay, public_proxy: openProxy, proxy }) {
   show('anonymizer', [
     ['Tor', listed(tor, 'ja', 'nein')],
     ['iCloud Private Relay', listed(relay, 'ja', 'nein')],
     // The other lists contain most relay addresses too, because Apple rents them from large networks.
     ['VPN', listed(vpn, relay.detected ? 'ja, wegen Private Relay' : 'ja, vermutlich', 'nein, steht auf keiner Liste')],
     ['Rechenzentrum', listed(datacenter, relay.detected ? 'ja, wegen Private Relay' : 'ja, vielleicht ein eigener VPN-Server', 'nein')],
+    ['Öffentlicher Proxy', openProxy && listed(openProxy, 'ja', 'nein, steht nicht auf der Liste')],
     ['Proxy', proxy.detected ? `ja, er meldet sich mit ${proxy.headers.join(', ')}` : 'keiner hat sich gemeldet'],
     ['Weitergeleitet für', proxy.addresses.join(', ')],
   ]);
+  byId('ip2proxy').hidden = !openProxy;
 }
 
 /** A browser uses only one IP version per connection. The subdomain for the other one exists only with that version. */
